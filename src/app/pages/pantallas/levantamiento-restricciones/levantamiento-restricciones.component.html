@@ -212,6 +212,12 @@
           <div class="lvr-list__header">
             <span class="lvr-list__indicator" aria-hidden="true"></span>
             <h3 class="lvr-list__title">No permisibles</h3>
+            <!-- Contador de seleccionados: permanente, distinto del total de la lista -->
+            <span class="lvr-sel" [class.lvr-sel--activa]="selectedNoPermisibles.length > 0"
+              id="lvr-sel-np" aria-live="polite">
+              <i class="pi pi-check-square" aria-hidden="true"></i>
+              {{ selectedNoPermisibles.length }} {{ selectedNoPermisibles.length === 1 ? 'seleccionado' : 'seleccionados' }}
+            </span>
           </div>
           <p-iconField iconPosition="left" styleClass="lvr-list__search">
             <p-inputIcon styleClass="pi pi-search" />
@@ -220,6 +226,14 @@
               aria-label="Buscar mensajes no permisibles"
               [(ngModel)]="busquedaNoPermisibles" />
           </p-iconField>
+          <div aria-live="polite">
+            @if (ocultosNoPermisibles > 0) {
+              <p class="lvr-sel-ocultos">
+                <i class="pi pi-eye-slash" aria-hidden="true"></i>
+                <span><strong>{{ ocultosNoPermisibles }}</strong> de los {{ selectedNoPermisibles.length }} seleccionados no se ven por la búsqueda.</span>
+              </p>
+            }
+          </div>
           <p-listbox
             [options]="noPermisiblesFiltrados"
             [(ngModel)]="selectedNoPermisibles"
@@ -251,34 +265,22 @@
           </p-listbox>
         </div>
 
-        <!-- Botones de transferencia (centro)
-             Patrón: individual (> <) = sólido · masivo (>> <<) = borde.
+        <!-- Botones de traslado (centro): una sola forma de trasladar, los
+             seleccionados, incluidos los que la búsqueda oculta.
              Color por dirección: cobalto → Permisibles, rojo → No permisibles.
              Deshabilitado = gris atenuado (ver .lvr-actions en el SCSS). -->
-        <div class="lvr-actions" role="group" aria-label="Transferir mensajes entre listas">
+        <div class="lvr-actions" role="group" aria-label="Trasladar mensajes seleccionados entre listas">
           <p-button icon="pi pi-angle-right"
             [disabled]="selectedNoPermisibles.length === 0"
             (onClick)="moverSeleccionadosAPermisibles()"
-            pTooltip="Convertir seleccionados a permisibles" tooltipPosition="left"
-            ariaLabel="Convertir mensajes seleccionados a permisibles" />
-          <p-button icon="pi pi-angle-double-right"
-            [outlined]="true"
-            [disabled]="mensajesNoPermisibles.length === 0"
-            (onClick)="confirmarTodosAPermisibles()"
-            pTooltip="Convertir todos a permisibles" tooltipPosition="left"
-            ariaLabel="Convertir todos los mensajes a permisibles" />
+            [pTooltip]="'Convertir ' + selectedNoPermisibles.length + ' seleccionados a permisibles'" tooltipPosition="left"
+            [ariaLabel]="'Convertir ' + selectedNoPermisibles.length + ' mensajes seleccionados a permisibles'" />
           <p-button icon="pi pi-angle-left"
             severity="danger"
             [disabled]="selectedPermisibles.length === 0"
             (onClick)="moverSeleccionadosANoPermisibles()"
-            pTooltip="Revertir seleccionados a no permisibles" tooltipPosition="left"
-            ariaLabel="Revertir mensajes seleccionados a no permisibles" />
-          <p-button icon="pi pi-angle-double-left"
-            [outlined]="true" severity="danger"
-            [disabled]="mensajesPermisibles.length === 0"
-            (onClick)="confirmarTodosANoPermisibles()"
-            pTooltip="Revertir todos a no permisibles" tooltipPosition="left"
-            ariaLabel="Revertir todos los mensajes a no permisibles" />
+            [pTooltip]="'Revertir ' + selectedPermisibles.length + ' seleccionados a no permisibles'" tooltipPosition="left"
+            [ariaLabel]="'Revertir ' + selectedPermisibles.length + ' mensajes seleccionados a no permisibles'" />
         </div>
 
         <!-- Lista derecha: Permisibles -->
@@ -286,6 +288,11 @@
           <div class="lvr-list__header">
             <span class="lvr-list__indicator" aria-hidden="true"></span>
             <h3 class="lvr-list__title">Permisibles</h3>
+            <span class="lvr-sel" [class.lvr-sel--activa]="selectedPermisibles.length > 0"
+              id="lvr-sel-p" aria-live="polite">
+              <i class="pi pi-check-square" aria-hidden="true"></i>
+              {{ selectedPermisibles.length }} {{ selectedPermisibles.length === 1 ? 'seleccionado' : 'seleccionados' }}
+            </span>
           </div>
           <p-iconField iconPosition="left" styleClass="lvr-list__search">
             <p-inputIcon styleClass="pi pi-search" />
@@ -294,6 +301,14 @@
               aria-label="Buscar mensajes permisibles"
               [(ngModel)]="busquedaPermisibles" />
           </p-iconField>
+          <div aria-live="polite">
+            @if (ocultosPermisibles > 0) {
+              <p class="lvr-sel-ocultos">
+                <i class="pi pi-eye-slash" aria-hidden="true"></i>
+                <span><strong>{{ ocultosPermisibles }}</strong> de los {{ selectedPermisibles.length }} seleccionados no se ven por la búsqueda.</span>
+              </p>
+            }
+          </div>
           <p-listbox
             [options]="permisiblesFiltrados"
             [(ngModel)]="selectedPermisibles"
@@ -328,9 +343,8 @@
 
       <p class="lvr-help">
         <i class="pi pi-info-circle" aria-hidden="true"></i>
-        Seleccione uno o varios mensajes en cualquier lista y use las flechas centrales
-        para convertirlos. Las flechas dobles transfieren todos los mensajes y solicitan
-        confirmación antes de aplicar el cambio.
+        Seleccione mensajes en cualquier lista y use la flecha central para convertirlos.
+        La selección se conserva al buscar: puede marcar varios grupos y trasladarlos juntos.
       </p>
     </section>
   }
@@ -343,54 +357,4 @@
     [showEstadoFilter]="false"
     [filtrosColapsables]="true"
     (seleccionar)="onEntidadSeleccionada($event)" />
-
-  <!-- ════════════════════════════════════════════
-       Confirmación: convertir todos a Permisibles
-       ════════════════════════════════════════════ -->
-  <p-dialog
-    [(visible)]="showConfirmTodosAPermisibles"
-    [modal]="true" [draggable]="false" [closeOnEscape]="true"
-    [style]="{ width: '480px' }"
-    header="Convertir todos los mensajes a permisibles">
-    <div class="lvr-dialog-confirm">
-      <i class="pi pi-exclamation-triangle lvr-dialog-confirm__icon" aria-hidden="true"></i>
-      <p>
-        Esta acción convertirá los <strong>{{ mensajesNoPermisibles.length }}</strong>
-        mensaje{{ mensajesNoPermisibles.length === 1 ? '' : 's' }} actualmente en la lista
-        de <strong>no permisibles</strong> a la lista de <strong>permisibles</strong>.
-      </p>
-      <p>¿Desea continuar?</p>
-    </div>
-    <ng-template pTemplate="footer">
-      <p-button label="Cancelar" [text]="true" severity="secondary"
-        (onClick)="showConfirmTodosAPermisibles = false" />
-      <p-button label="Sí, convertir todos" icon="pi pi-check"
-        (onClick)="ejecutarTodosAPermisibles()" />
-    </ng-template>
-  </p-dialog>
-
-  <!-- ════════════════════════════════════════════
-       Confirmación: revertir todos a No Permisibles
-       ════════════════════════════════════════════ -->
-  <p-dialog
-    [(visible)]="showConfirmTodosANoPermisibles"
-    [modal]="true" [draggable]="false" [closeOnEscape]="true"
-    [style]="{ width: '480px' }"
-    header="Revertir todos los mensajes a no permisibles">
-    <div class="lvr-dialog-confirm">
-      <i class="pi pi-exclamation-triangle lvr-dialog-confirm__icon" aria-hidden="true"></i>
-      <p>
-        Esta acción enviará los <strong>{{ mensajesPermisibles.length }}</strong>
-        mensaje{{ mensajesPermisibles.length === 1 ? '' : 's' }} actualmente en la lista
-        de <strong>permisibles</strong> a la lista de <strong>no permisibles</strong>.
-      </p>
-      <p>¿Desea continuar?</p>
-    </div>
-    <ng-template pTemplate="footer">
-      <p-button label="Cancelar" [text]="true" severity="secondary"
-        (onClick)="showConfirmTodosANoPermisibles = false" />
-      <p-button label="Sí, revertir todos" icon="pi pi-replay" severity="danger"
-        (onClick)="ejecutarTodosANoPermisibles()" />
-    </ng-template>
-  </p-dialog>
 </div>

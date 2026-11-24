@@ -8,7 +8,6 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { SelectModule } from 'primeng/select';
 import { ListboxModule } from 'primeng/listbox';
-import { DialogModule } from 'primeng/dialog';
 import { ChipModule } from 'primeng/chip';
 import { TooltipModule } from 'primeng/tooltip';
 import { TagModule } from 'primeng/tag';
@@ -70,7 +69,7 @@ type NivelFiltro = 'entidad' | 'categoria' | 'anio';
   imports: [
     CommonModule, FormsModule,
     ButtonModule, InputTextModule, IconFieldModule, InputIconModule,
-    SelectModule, ListboxModule, DialogModule, ChipModule, TooltipModule,
+    SelectModule, ListboxModule, ChipModule, TooltipModule,
     TagModule, ToastModule, MessageModule,
     AppBreadcrumbComponent, DirectorioEntidadesComponent,
   ],
@@ -397,6 +396,26 @@ export class LevantamientoRestriccionesComponent {
     return this.filtrarMensajes(this.mensajesPermisibles, this.busquedaPermisibles);
   }
 
+  /*
+   * Seleccionados que la búsqueda deja fuera de la vista. La selección vive en
+   * el modelo del listbox (no en lo visible), así que se conserva al buscar y
+   * al limpiar la búsqueda, y el traslado incluye también estos mensajes: el
+   * contador evita que el usuario traslade algo que no sabe que tiene marcado.
+   */
+  get ocultosNoPermisibles(): number {
+    return this.contarOcultos(this.selectedNoPermisibles, this.noPermisiblesFiltrados);
+  }
+
+  get ocultosPermisibles(): number {
+    return this.contarOcultos(this.selectedPermisibles, this.permisiblesFiltrados);
+  }
+
+  private contarOcultos(seleccionados: Mensaje[], visibles: Mensaje[]): number {
+    if (seleccionados.length === 0) return 0;
+    const idsVisibles = new Set(visibles.map(m => m.id));
+    return seleccionados.filter(m => !idsVisibles.has(m.id)).length;
+  }
+
   private filtrarMensajes(lista: Mensaje[], q: string): Mensaje[] {
     const query = q.trim().toLowerCase();
     if (!query) return lista;
@@ -441,47 +460,4 @@ export class LevantamientoRestriccionesComponent {
     });
   }
 
-  // Confirmaciones para "mover todos"
-  showConfirmTodosAPermisibles = false;
-  showConfirmTodosANoPermisibles = false;
-
-  confirmarTodosAPermisibles() {
-    if (this.mensajesNoPermisibles.length === 0) return;
-    this.showConfirmTodosAPermisibles = true;
-  }
-
-  confirmarTodosANoPermisibles() {
-    if (this.mensajesPermisibles.length === 0) return;
-    this.showConfirmTodosANoPermisibles = true;
-  }
-
-  ejecutarTodosAPermisibles() {
-    const cantidad = this.mensajesNoPermisibles.length;
-    this.mensajesNoPermisibles.forEach(m => this.mensajesModificadosIds.add(m.id));
-    this.mensajesPermisibles = [...this.mensajesPermisibles, ...this.mensajesNoPermisibles];
-    this.mensajesNoPermisibles = [];
-    this.selectedNoPermisibles = [];
-    this.showConfirmTodosAPermisibles = false;
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Todos los mensajes convertidos',
-      detail: `${cantidad} mensaje${cantidad === 1 ? '' : 's'} ${cantidad === 1 ? 'es ahora permisible' : 'son ahora permisibles'}.`,
-      life: 4000,
-    });
-  }
-
-  ejecutarTodosANoPermisibles() {
-    const cantidad = this.mensajesPermisibles.length;
-    this.mensajesPermisibles.forEach(m => this.mensajesModificadosIds.add(m.id));
-    this.mensajesNoPermisibles = [...this.mensajesNoPermisibles, ...this.mensajesPermisibles];
-    this.mensajesPermisibles = [];
-    this.selectedPermisibles = [];
-    this.showConfirmTodosANoPermisibles = false;
-    this.messageService.add({
-      severity: 'warn',
-      summary: 'Todos los mensajes revertidos',
-      detail: `${cantidad} mensaje${cantidad === 1 ? '' : 's'} ${cantidad === 1 ? 'volvió a No Permisible' : 'volvieron a No Permisibles'}.`,
-      life: 4000,
-    });
-  }
 }
