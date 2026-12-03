@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { cambiosSinAplicarGuard } from './guards/cambios-sin-aplicar.guard';
 
 /**
  * Convención del proyecto para breadcrumbs:
@@ -302,6 +303,7 @@ export const routes: Routes = [
         { label: 'Levantamiento de Restricciones' },
       ],
     },
+    canDeactivate: [cambiosSinAplicarGuard],
     loadComponent: () =>
       import('./pages/pantallas/levantamiento-restricciones/levantamiento-restricciones.component').then(m => m.LevantamientoRestriccionesComponent),
   },

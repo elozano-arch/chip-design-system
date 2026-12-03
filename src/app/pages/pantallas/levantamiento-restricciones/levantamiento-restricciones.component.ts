@@ -1,6 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -13,6 +15,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
+import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 
 import { AppBreadcrumbComponent } from '../../../components/app-breadcrumb/app-breadcrumb.component';
@@ -63,6 +66,51 @@ const TIPOS_USUARIO_CON_CATEGORIAS: readonly TipoUsuario[] = ['C', 'E'];
 /** Niveles de la cascada: limpiar uno limpia todo lo que depende de él. */
 type NivelFiltro = 'entidad' | 'categoria' | 'anio';
 
+/**
+ * Clasificación registrada de una consulta (entidad + categoría + año +
+ * período + tipo). Es lo que "está en el sistema": sólo cambia al aplicar.
+ */
+interface Registro {
+  noPermisibles: Mensaje[];
+  permisibles: Mensaje[];
+  /** Mensajes con movimientos registrados por levantamiento (badge "Modificado"). */
+  modificados: Set<string>;
+}
+
+/**
+ * Mock del error al aplicar: si entre los traslados está este mensaje, el
+ * registro falla. Permite mostrar el estado de error en el demo sin controles
+ * extra en la pantalla.
+ */
+const CODIGO_MOCK_ERROR = '8120-COD-10';
+
+/** Plantilla del correo a la entidad (la misma de Pantallas > Plantillas de correo). */
+const PLANTILLA_CORREO = 'assets/correos/levantamiento-restricciones.html';
+
+function escaparHtml(valor: string): string {
+  return valor
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/**
+ * Llena la plantilla con la sintaxis que reemplaza el backend: {{variable}} y
+ * secciones repetibles {{#lista}}…{{/lista}}. Sólo para el mock del demo.
+ */
+function llenarPlantilla(
+  html: string,
+  variables: Record<string, string>,
+  secciones: Record<string, Record<string, string>[]>,
+): string {
+  const conSecciones = html.replace(
+    /\{\{#(\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g,
+    (_, nombre: string, bloque: string) => (secciones[nombre] ?? [])
+      .map(item => bloque.replace(/\{\{(\w+)\}\}/g, (m, k: string) => k in item ? escaparHtml(item[k]) : m))
+      .join(''),
+  );
+  return conSecciones.replace(/\{\{(\w+)\}\}/g, (m, k: string) => k in variables ? escaparHtml(variables[k]) : m);
+}
+
 @Component({
   selector: 'app-levantamiento-restricciones',
   standalone: true,
@@ -70,7 +118,7 @@ type NivelFiltro = 'entidad' | 'categoria' | 'anio';
     CommonModule, FormsModule,
     ButtonModule, InputTextModule, IconFieldModule, InputIconModule,
     SelectModule, ListboxModule, ChipModule, TooltipModule,
-    TagModule, ToastModule, MessageModule,
+    TagModule, ToastModule, MessageModule, DialogModule,
     AppBreadcrumbComponent, DirectorioEntidadesComponent,
   ],
   providers: [MessageService],
@@ -81,6 +129,8 @@ export class LevantamientoRestriccionesComponent {
   constructor(
     private messageService: MessageService,
     private sesion: SesionService,
+    private http: HttpClient,
+    private sanitizer: DomSanitizer,
   ) {}
 
   // ───────────────────────────────────────────────
@@ -224,15 +274,26 @@ export class LevantamientoRestriccionesComponent {
   }
 
   // ─── Cambios en los filtros ───
+  // Con traslados sin aplicar, cualquier cambio de filtro pasa por la
+  // advertencia de salida (ver protegerCambios).
   onCategoriaChange() {
-    this.limpiarDependientesDe('categoria');
-    this.cargarAnios();
-    this.cargarTiposDeficiencia();
+    this.protegerCambios(() => {
+      this.limpiarDependientesDe('categoria');
+      this.cargarAnios();
+      this.cargarTiposDeficiencia();
+    });
   }
 
   onAnioChange() {
-    this.limpiarDependientesDe('anio');
-    this.cargarPeriodos();
+    this.protegerCambios(() => {
+      this.limpiarDependientesDe('anio');
+      this.cargarPeriodos();
+    });
+  }
+
+  /** Período y Tipo deficiencia: no tienen dependientes que limpiar. */
+  onFiltroSinDependientesChange() {
+    this.protegerCambios(() => {});
   }
 
   // ─── Validación ───
@@ -281,14 +342,18 @@ export class LevantamientoRestriccionesComponent {
 
   onEntidadSeleccionada(e: Entidad) {
     if (this.filterEntidad?.codigo === e.codigo) return;
-    this.filterEntidad = e;
-    this.limpiarDependientesDe('entidad');
-    this.cargarCategorias();
+    this.protegerCambios(() => {
+      this.filterEntidad = e;
+      this.limpiarDependientesDe('entidad');
+      this.cargarCategorias();
+    });
   }
 
   limpiarEntidad() {
-    this.filterEntidad = null;
-    this.limpiarDependientesDe('entidad');
+    this.protegerCambios(() => {
+      this.filterEntidad = null;
+      this.limpiarDependientesDe('entidad');
+    });
   }
 
   // ───────────────────────────────────────────────
@@ -301,6 +366,11 @@ export class LevantamientoRestriccionesComponent {
       this.intentoAplicar = true;
       return;
     }
+    // Volver a consultar descarta lo que haya sin aplicar: también se advierte.
+    this.protegerCambios(() => this.consultar());
+  }
+
+  private consultar() {
     this.intentoAplicar = false;
     const cat = this.categoriaSeleccionada!;
     this.filtrosAplicados = {
@@ -312,23 +382,39 @@ export class LevantamientoRestriccionesComponent {
     };
     this.busquedaRealizada = true;
     this.filtersCollapsed = true;
-    // Cargar mensajes mock (reset al estado inicial cada consulta)
-    this.mensajesNoPermisibles = [...this.mensajesNoPermisiblesIniciales];
-    this.mensajesPermisibles = [...this.mensajesPermisiblesIniciales];
     this.selectedNoPermisibles = [];
     this.selectedPermisibles = [];
     this.busquedaNoPermisibles = '';
     this.busquedaPermisibles = '';
-    // Nueva consulta = nuevo estado base: ningún mensaje se considera modificado.
-    this.mensajesModificadosIds.clear();
+    this.errorAplicar = false;
+    this.cargarListasRegistradas();
   }
 
   limpiarFiltros() {
-    this.filterEntidad = null;
-    this.limpiarDependientesDe('entidad');
+    this.protegerCambios(() => {
+      this.filterEntidad = null;
+      this.limpiarDependientesDe('entidad');
+      this.intentoAplicar = false;
+      this.filtrosAplicados = null;
+      this.busquedaRealizada = false;
+      this.errorAplicar = false;
+    });
+  }
+
+  /** Devuelve el panel a los filtros de la consulta en pantalla (al elegir "Volver"). */
+  private restaurarFiltrosAplicados() {
+    const fa = this.filtrosAplicados;
+    if (!fa) return;
+    this.filterEntidad = fa.entidad;
+    this.cargarCategorias();
+    this.filterCategoria = fa.categoria.id;
+    this.cargarAnios();
+    this.cargarTiposDeficiencia();
+    this.filterAnio = fa.anio;
+    this.cargarPeriodos();
+    this.filterPeriodo = fa.periodo;
+    this.filterTipo = fa.tipo;
     this.intentoAplicar = false;
-    this.filtrosAplicados = null;
-    this.busquedaRealizada = false;
   }
 
   // Etiquetas de resumen (panel colapsado)
@@ -377,15 +463,217 @@ export class LevantamientoRestriccionesComponent {
   busquedaNoPermisibles = '';
   busquedaPermisibles = '';
 
-  /**
-   * IDs de mensajes que han sido movidos desde la interfaz al menos una vez
-   * durante la consulta actual. Alimenta el badge "Modificado" que se muestra
-   * junto al código en cada tarjeta. Se vacía al aplicar nuevos filtros.
-   */
-  private mensajesModificadosIds = new Set<string>();
+  // ───────────────────────────────────────────────
+  // Registrado vs. sin aplicar
+  // Los traslados sólo cambian la vista. Nada se registra (ni se notifica a
+  // la entidad) hasta "Aplicar cambios": el levantamiento es un acto
+  // administrativo, no una edición continua, y así sale un solo correo.
+  // ───────────────────────────────────────────────
 
+  /** Mock del backend: clasificación registrada por consulta. */
+  private readonly registros = new Map<string, Registro>();
+
+  /** Registro de la consulta en pantalla (lo que está en el sistema). */
+  private registro: Registro | null = null;
+
+  /** Mensajes cuya lista actual difiere de la registrada (movidos en esta sesión). */
+  pendientesAPermisibles: Mensaje[] = [];
+  pendientesANoPermisibles: Mensaje[] = [];
+  private pendientesIds = new Set<string>();
+
+  aplicando = false;
+  /** Último intento de aplicar falló: nada quedó registrado. */
+  errorAplicar = false;
+  mostrarConfirmarAplicar = false;
+
+  get totalPendientes(): number {
+    return this.pendientesIds.size;
+  }
+
+  get hayPendientes(): boolean {
+    return this.pendientesIds.size > 0;
+  }
+
+  /** Movido en esta sesión, todavía sin registrar. */
+  esPendiente(id: string): boolean {
+    return this.pendientesIds.has(id);
+  }
+
+  /** Con movimientos registrados por levantamiento (sólo tras aplicar). */
   esModificado(id: string): boolean {
-    return this.mensajesModificadosIds.has(id);
+    return !this.esPendiente(id) && !!this.registro?.modificados.has(id);
+  }
+
+  private get claveConsulta(): string {
+    const fa = this.filtrosAplicados!;
+    return [fa.entidad.codigo, fa.categoria.id, fa.anio, fa.periodo, fa.tipo].join('|');
+  }
+
+  /** Trae la clasificación registrada; la primera vez, la del mock inicial. */
+  private cargarListasRegistradas() {
+    const clave = this.claveConsulta;
+    if (!this.registros.has(clave)) {
+      this.registros.set(clave, {
+        noPermisibles: [...this.mensajesNoPermisiblesIniciales],
+        permisibles: [...this.mensajesPermisiblesIniciales],
+        modificados: new Set<string>(),
+      });
+    }
+    this.registro = this.registros.get(clave)!;
+    this.restaurarListasRegistradas();
+  }
+
+  /** Las listas vuelven a lo registrado: cada mensaje a su lista original. */
+  private restaurarListasRegistradas() {
+    if (!this.registro) return;
+    this.mensajesNoPermisibles = [...this.registro.noPermisibles];
+    this.mensajesPermisibles = [...this.registro.permisibles];
+    this.selectedNoPermisibles = [];
+    this.selectedPermisibles = [];
+    this.recalcularPendientes();
+  }
+
+  /**
+   * Pendiente = está en una lista distinta a la registrada. Un mensaje que se
+   * mueve y se devuelve en la misma sesión deja de estar pendiente.
+   */
+  private recalcularPendientes() {
+    const regP = new Set(this.registro?.permisibles.map(m => m.id) ?? []);
+    const regNP = new Set(this.registro?.noPermisibles.map(m => m.id) ?? []);
+    this.pendientesAPermisibles = this.mensajesPermisibles.filter(m => !regP.has(m.id));
+    this.pendientesANoPermisibles = this.mensajesNoPermisibles.filter(m => !regNP.has(m.id));
+    this.pendientesIds = new Set(
+      [...this.pendientesAPermisibles, ...this.pendientesANoPermisibles].map(m => m.id),
+    );
+  }
+
+  descartarCambios() {
+    this.restaurarListasRegistradas();
+    this.errorAplicar = false;
+  }
+
+  // ─── Aplicar cambios (registra y notifica a la entidad) ───
+  abrirConfirmarAplicar() {
+    if (!this.hayPendientes || this.aplicando) return;
+    this.mostrarConfirmarAplicar = true;
+  }
+
+  aplicarCambios() {
+    this.mostrarConfirmarAplicar = false;
+    this.aplicando = true;
+    this.errorAplicar = false;
+    // Mock de la llamada al backend.
+    setTimeout(() => {
+      this.aplicando = false;
+      const falla = [...this.pendientesAPermisibles, ...this.pendientesANoPermisibles]
+        .some(m => m.codigo === CODIGO_MOCK_ERROR);
+      if (falla) {
+        // Nada quedó registrado: cada mensaje vuelve a su lista original.
+        this.restaurarListasRegistradas();
+        this.errorAplicar = true;
+        return;
+      }
+      const total = this.totalPendientes;
+      this.prepararCorreo();
+      const reg = this.registro!;
+      reg.noPermisibles = [...this.mensajesNoPermisibles];
+      reg.permisibles = [...this.mensajesPermisibles];
+      this.pendientesIds.forEach(id => reg.modificados.add(id));
+      this.recalcularPendientes();
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Cambios aplicados',
+        detail: `Se registraron ${total} traslado${total === 1 ? '' : 's'} y se notificó a la entidad por correo.`,
+        life: 6000,
+      });
+    }, 1200);
+  }
+
+  // ─── Mock del correo enviado (sólo demo) ───
+  // En la aplicación real el administrador no ve el correo. Aquí se abre al
+  // aplicar para poder presentarlo al PO con los datos del levantamiento.
+  correoHtml: SafeHtml | null = null;
+  mostrarCorreo = false;
+
+  /** Llena la plantilla con los traslados que se están aplicando (antes de recalcular). */
+  private prepararCorreo() {
+    const fa = this.filtrosAplicados!;
+    const item = (m: Mensaje) => ({ codigo: m.codigo, descripcion: m.descripcion });
+    const variables: Record<string, string> = {
+      entidad: fa.entidad.razonSocial,
+      categoria: fa.categoria.nombre,
+      anio: fa.anio,
+      periodo: this.resumenPeriodoLabel,
+      fecha_hora: new Date().toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }),
+      total_traslados: String(this.totalPendientes),
+      url_validacion: 'https://chip.contaduria.gov.co/validacion',
+    };
+    const secciones = {
+      mensajes_a_permisibles: this.pendientesAPermisibles.map(item),
+      mensajes_a_no_permisibles: this.pendientesANoPermisibles.map(item),
+    };
+    this.http.get(PLANTILLA_CORREO, { responseType: 'text' }).subscribe({
+      next: html => {
+        // Contenido propio (plantilla del proyecto + valores escapados).
+        this.correoHtml = this.sanitizer.bypassSecurityTrustHtml(llenarPlantilla(html, variables, secciones));
+        this.mostrarCorreo = true;
+      },
+      error: () => { this.correoHtml = null; },
+    });
+  }
+
+  // ─── Advertencia al salir con cambios sin aplicar ───
+  mostrarAdvertenciaSalida = false;
+  private salida: { continuar: () => void; volver: () => void } | null = null;
+
+  /**
+   * Ejecuta la acción si no hay nada pendiente; si lo hay, pregunta primero.
+   * "Volver" deja la consulta como estaba para que el usuario aplique.
+   */
+  private protegerCambios(accion: () => void) {
+    if (!this.hayPendientes) {
+      accion();
+      return;
+    }
+    this.pedirConfirmacionSalida(accion, () => this.restaurarFiltrosAplicados());
+  }
+
+  private pedirConfirmacionSalida(continuar: () => void, volver: () => void) {
+    this.salida = { continuar, volver };
+    this.mostrarAdvertenciaSalida = true;
+  }
+
+  continuarSinAplicar() {
+    const salida = this.salida;
+    this.salida = null;
+    this.mostrarAdvertenciaSalida = false;
+    this.descartarCambios();
+    salida?.continuar();
+  }
+
+  /** También se llama al cerrar el modal con Esc o la X. */
+  volverAAplicar() {
+    const salida = this.salida;
+    this.salida = null;
+    this.mostrarAdvertenciaSalida = false;
+    salida?.volver();
+  }
+
+  /** Salida de la ruta (menú, miga de pan): lo consulta el guard. */
+  confirmarSalida(): boolean | Promise<boolean> {
+    if (!this.hayPendientes) return true;
+    return new Promise<boolean>(resolve => {
+      this.pedirConfirmacionSalida(() => resolve(true), () => resolve(false));
+    });
+  }
+
+  /** Cerrar o recargar la pestaña: el navegador muestra su propio aviso. */
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent) {
+    if (this.hayPendientes) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
   }
 
   get noPermisiblesFiltrados(): Mensaje[] {
@@ -427,37 +715,28 @@ export class LevantamientoRestriccionesComponent {
 
   // ───────────────────────────────────────────────
   // Transferencias entre listas
+  // Sólo cambian la vista: quedan pendientes hasta "Aplicar cambios". Sin
+  // toast de éxito, porque todavía no hay nada registrado; el estado lo
+  // comunica la barra de cambios sin aplicar.
   // ───────────────────────────────────────────────
   moverSeleccionadosAPermisibles() {
-    if (this.selectedNoPermisibles.length === 0) return;
-    const cantidad = this.selectedNoPermisibles.length;
-    this.mensajesPermisibles = [...this.mensajesPermisibles, ...this.selectedNoPermisibles];
+    if (this.selectedNoPermisibles.length === 0 || this.aplicando) return;
     const ids = new Set(this.selectedNoPermisibles.map(m => m.id));
+    this.mensajesPermisibles = [...this.mensajesPermisibles, ...this.selectedNoPermisibles];
     this.mensajesNoPermisibles = this.mensajesNoPermisibles.filter(m => !ids.has(m.id));
-    ids.forEach(id => this.mensajesModificadosIds.add(id));
     this.selectedNoPermisibles = [];
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Mensajes convertidos',
-      detail: `${cantidad} mensaje${cantidad === 1 ? '' : 's'} ahora ${cantidad === 1 ? 'es permisible' : 'son permisibles'}.`,
-      life: 4000,
-    });
+    this.errorAplicar = false;
+    this.recalcularPendientes();
   }
 
   moverSeleccionadosANoPermisibles() {
-    if (this.selectedPermisibles.length === 0) return;
-    const cantidad = this.selectedPermisibles.length;
-    this.mensajesNoPermisibles = [...this.mensajesNoPermisibles, ...this.selectedPermisibles];
+    if (this.selectedPermisibles.length === 0 || this.aplicando) return;
     const ids = new Set(this.selectedPermisibles.map(m => m.id));
+    this.mensajesNoPermisibles = [...this.mensajesNoPermisibles, ...this.selectedPermisibles];
     this.mensajesPermisibles = this.mensajesPermisibles.filter(m => !ids.has(m.id));
-    ids.forEach(id => this.mensajesModificadosIds.add(id));
     this.selectedPermisibles = [];
-    this.messageService.add({
-      severity: 'info',
-      summary: 'Mensajes revertidos',
-      detail: `${cantidad} mensaje${cantidad === 1 ? '' : 's'} ${cantidad === 1 ? 'volvió a No Permisible' : 'volvieron a No Permisibles'}.`,
-      life: 4000,
-    });
+    this.errorAplicar = false;
+    this.recalcularPendientes();
   }
 
 }

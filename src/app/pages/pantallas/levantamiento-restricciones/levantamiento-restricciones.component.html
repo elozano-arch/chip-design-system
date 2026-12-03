@@ -123,7 +123,7 @@
             <label for="lvr-f-periodo">Período <span class="field-required" aria-hidden="true">*</span></label>
             <p-select inputId="lvr-f-periodo"
               [options]="periodoOptions" optionLabel="label" optionValue="value"
-              [(ngModel)]="filterPeriodo"
+              [(ngModel)]="filterPeriodo" (onChange)="onFiltroSinDependientesChange()"
               [placeholder]="periodoPlaceholder"
               [disabled]="!periodoHabilitado"
               [showClear]="true"
@@ -136,7 +136,7 @@
             <label for="lvr-f-tipo">Tipo deficiencia <span class="field-required" aria-hidden="true">*</span></label>
             <p-select inputId="lvr-f-tipo"
               [options]="tipoOptions" optionLabel="label" optionValue="value"
-              [(ngModel)]="filterTipo"
+              [(ngModel)]="filterTipo" (onChange)="onFiltroSinDependientesChange()"
               [placeholder]="tipoHabilitado ? 'Seleccione el tipo de deficiencia' : 'Seleccione una categoría primero'"
               [disabled]="!tipoHabilitado"
               [showClear]="true"
@@ -240,6 +240,7 @@
             [multiple]="true"
             [checkbox]="true"
             [showToggleAll]="false"
+            [disabled]="aplicando"
             optionLabel="codigo"
             dataKey="id"
             [listStyle]="{ 'max-height': '320px' }"
@@ -247,20 +248,7 @@
             styleClass="lvr-list__box"
             ariaLabel="Lista de mensajes no permisibles">
             <ng-template let-msg pTemplate="item">
-              <div class="lvr-item">
-                <div class="lvr-item__head">
-                  <span class="lvr-item__codigo">{{ msg.codigo }}</span>
-                  @if (esModificado(msg.id)) {
-                    <p-tag
-                      value="Modificado"
-                      icon="pi pi-pencil"
-                      severity="info"
-                      styleClass="lvr-item__badge"
-                      [attr.aria-label]="'Mensaje ' + msg.codigo + ' modificado en esta consulta'" />
-                  }
-                </div>
-                <span class="lvr-item__desc">{{ msg.descripcion }}</span>
-              </div>
+              <ng-container *ngTemplateOutlet="itemMensaje; context: { $implicit: msg }" />
             </ng-template>
           </p-listbox>
         </div>
@@ -271,13 +259,13 @@
              Deshabilitado = gris atenuado (ver .lvr-actions en el SCSS). -->
         <div class="lvr-actions" role="group" aria-label="Trasladar mensajes seleccionados entre listas">
           <p-button icon="pi pi-angle-right"
-            [disabled]="selectedNoPermisibles.length === 0"
+            [disabled]="selectedNoPermisibles.length === 0 || aplicando"
             (onClick)="moverSeleccionadosAPermisibles()"
             [pTooltip]="'Convertir ' + selectedNoPermisibles.length + ' seleccionados a permisibles'" tooltipPosition="left"
             [ariaLabel]="'Convertir ' + selectedNoPermisibles.length + ' mensajes seleccionados a permisibles'" />
           <p-button icon="pi pi-angle-left"
             severity="danger"
-            [disabled]="selectedPermisibles.length === 0"
+            [disabled]="selectedPermisibles.length === 0 || aplicando"
             (onClick)="moverSeleccionadosANoPermisibles()"
             [pTooltip]="'Revertir ' + selectedPermisibles.length + ' seleccionados a no permisibles'" tooltipPosition="left"
             [ariaLabel]="'Revertir ' + selectedPermisibles.length + ' mensajes seleccionados a no permisibles'" />
@@ -315,6 +303,7 @@
             [multiple]="true"
             [checkbox]="true"
             [showToggleAll]="false"
+            [disabled]="aplicando"
             optionLabel="codigo"
             dataKey="id"
             [listStyle]="{ 'max-height': '320px' }"
@@ -322,20 +311,7 @@
             styleClass="lvr-list__box"
             ariaLabel="Lista de mensajes permisibles">
             <ng-template let-msg pTemplate="item">
-              <div class="lvr-item">
-                <div class="lvr-item__head">
-                  <span class="lvr-item__codigo">{{ msg.codigo }}</span>
-                  @if (esModificado(msg.id)) {
-                    <p-tag
-                      value="Modificado"
-                      icon="pi pi-pencil"
-                      severity="info"
-                      styleClass="lvr-item__badge"
-                      [attr.aria-label]="'Mensaje ' + msg.codigo + ' modificado en esta consulta'" />
-                  }
-                </div>
-                <span class="lvr-item__desc">{{ msg.descripcion }}</span>
-              </div>
+              <ng-container *ngTemplateOutlet="itemMensaje; context: { $implicit: msg }" />
             </ng-template>
           </p-listbox>
         </div>
@@ -345,9 +321,200 @@
         <i class="pi pi-info-circle" aria-hidden="true"></i>
         Seleccione mensajes en cualquier lista y use la flecha central para convertirlos.
         La selección se conserva al buscar: puede marcar varios grupos y trasladarlos juntos.
+        Los traslados no quedan registrados hasta que pulse <strong>Aplicar cambios</strong>.
       </p>
+
+      <!-- ════════════════════════════════════════════
+           Barra de aplicación (sticky al pie de la sección).
+           Es la única acción con efecto hacia afuera: registra el
+           levantamiento y notifica a la entidad. Por eso es un botón con
+           texto, en barra propia, separado de las flechas de traslado.
+           ════════════════════════════════════════════ -->
+      <div class="lvr-apply"
+        [class.lvr-apply--pendiente]="hayPendientes"
+        [class.lvr-apply--error]="errorAplicar && !hayPendientes"
+        role="region" aria-label="Aplicar cambios">
+
+        <!-- Error al aplicar: visible (no toast), hasta el siguiente traslado -->
+        <div aria-live="assertive">
+          @if (errorAplicar && !hayPendientes) {
+            <div class="lvr-apply__error" role="alert">
+              <i class="pi pi-times-circle" aria-hidden="true"></i>
+              <div>
+                <p class="lvr-apply__titulo">No se pudieron aplicar los cambios</p>
+                <p class="lvr-apply__detalle">
+                  Ningún traslado quedó registrado y no se notificó a la entidad.
+                  Los mensajes volvieron a su lista original. Repita los traslados
+                  e intente de nuevo; si el error persiste, contacte a soporte.
+                </p>
+              </div>
+              <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary"
+                ariaLabel="Cerrar aviso de error" (onClick)="errorAplicar = false" />
+            </div>
+          }
+        </div>
+
+        <div class="lvr-apply__row">
+          <div class="lvr-apply__estado" aria-live="polite">
+            @if (hayPendientes) {
+              <i class="pi pi-clock" aria-hidden="true"></i>
+              <div>
+                <p class="lvr-apply__titulo">
+                  {{ totalPendientes }} {{ totalPendientes === 1 ? 'traslado sin aplicar' : 'traslados sin aplicar' }}
+                </p>
+                <p class="lvr-apply__detalle">
+                  Lo que ve en las listas aún no está registrado:
+                  {{ pendientesAPermisibles.length }} a permisibles,
+                  {{ pendientesANoPermisibles.length }} a no permisibles.
+                </p>
+              </div>
+            } @else {
+              <i class="pi pi-check-circle" aria-hidden="true"></i>
+              <div>
+                <p class="lvr-apply__titulo">Sin cambios por aplicar</p>
+                <p class="lvr-apply__detalle">Las listas muestran la clasificación registrada.</p>
+              </div>
+            }
+          </div>
+          <div class="lvr-apply__acciones">
+            @if (!hayPendientes && correoHtml) {
+              <p-button label="Ver correo enviado" icon="pi pi-envelope"
+                [text]="true" (onClick)="mostrarCorreo = true" />
+            }
+            @if (hayPendientes) {
+              <p-button label="Descartar" icon="pi pi-undo"
+                [text]="true" severity="secondary"
+                [disabled]="aplicando"
+                (onClick)="descartarCambios()" />
+            }
+            <p-button label="Aplicar cambios" icon="pi pi-send"
+              [disabled]="!hayPendientes"
+              [loading]="aplicando"
+              (onClick)="abrirConfirmarAplicar()" />
+          </div>
+        </div>
+      </div>
     </section>
   }
+
+  <!-- Ítem de mensaje (compartido por ambas listas).
+       "Sin aplicar" = movido en esta sesión, sin registrar.
+       "Modificado"  = movimiento ya registrado por levantamiento (tras aplicar). -->
+  <ng-template #itemMensaje let-msg>
+    <div class="lvr-item" [class.lvr-item--pendiente]="esPendiente(msg.id)">
+      <div class="lvr-item__head">
+        <span class="lvr-item__codigo">{{ msg.codigo }}</span>
+        @if (esPendiente(msg.id)) {
+          <span class="lvr-item__pendiente">
+            <i class="pi pi-clock" aria-hidden="true"></i>
+            Sin aplicar
+          </span>
+        } @else if (esModificado(msg.id)) {
+          <p-tag
+            value="Modificado"
+            icon="pi pi-pencil"
+            severity="info"
+            styleClass="lvr-item__badge"
+            [attr.aria-label]="'Mensaje ' + msg.codigo + ' con movimientos registrados por levantamiento'" />
+        }
+      </div>
+      <span class="lvr-item__desc">{{ msg.descripcion }}</span>
+    </div>
+  </ng-template>
+
+  <!-- ════════════════════════════════════════════
+       Modal: confirmar la aplicación (consecuencia hacia afuera)
+       ════════════════════════════════════════════ -->
+  <p-dialog
+    header="Aplicar cambios y notificar"
+    [(visible)]="mostrarConfirmarAplicar"
+    [modal]="true" [draggable]="false" [closeOnEscape]="true"
+    [style]="{ width: '520px', maxWidth: '95vw' }">
+    @if (filtrosAplicados) {
+      <div class="lvr-dialog">
+        <p class="lvr-dialog__intro">
+          Se registrarán <strong>{{ totalPendientes }}
+          {{ totalPendientes === 1 ? 'traslado' : 'traslados' }}</strong> para:
+        </p>
+        <dl class="lvr-dialog__datos">
+          <dt>Entidad</dt><dd>{{ resumenEntidad }}</dd>
+          <dt>Categoría</dt><dd>{{ filtrosAplicados.categoria.nombre }}</dd>
+          <dt>Año</dt><dd>{{ filtrosAplicados.anio }}</dd>
+          <dt>Período</dt><dd>{{ resumenPeriodoLabel }}</dd>
+        </dl>
+        <ul class="lvr-dialog__conteos">
+          <li>
+            <i class="pi pi-check-circle lvr-dialog__ok" aria-hidden="true"></i>
+            {{ pendientesAPermisibles.length }} pasan a <strong>permisibles</strong>
+          </li>
+          <li>
+            <i class="pi pi-times-circle lvr-dialog__ko" aria-hidden="true"></i>
+            {{ pendientesANoPermisibles.length }} pasan a <strong>no permisibles</strong>
+          </li>
+        </ul>
+        <p class="lvr-dialog__aviso">
+          <i class="pi pi-envelope" aria-hidden="true"></i>
+          <span>La entidad recibirá un correo con los mensajes que cambiaron y la indicación de ejecutar nuevamente la validación.</span>
+        </p>
+      </div>
+    }
+    <ng-template #footer>
+      <p-button label="Cancelar" [text]="true" severity="secondary"
+        (onClick)="mostrarConfirmarAplicar = false" />
+      <p-button label="Aplicar y notificar" icon="pi pi-send"
+        (onClick)="aplicarCambios()" />
+    </ng-template>
+  </p-dialog>
+
+  <!-- ════════════════════════════════════════════
+       Modal (sólo demo): correo enviado a la entidad.
+       Usa la plantilla de Pantallas > Plantillas de correo, llenada con los
+       datos del levantamiento. Más ancho que un modal normal porque el
+       correo mide 600px.
+       ════════════════════════════════════════════ -->
+  <p-dialog
+    header="Correo enviado a la entidad"
+    [(visible)]="mostrarCorreo"
+    [modal]="true" [draggable]="false" [closeOnEscape]="true"
+    [style]="{ width: '700px', maxWidth: '95vw' }">
+    <p class="lvr-correo__nota">
+      <i class="pi pi-eye" aria-hidden="true"></i>
+      <span>Vista de demostración: en la aplicación el administrador no ve este correo.</span>
+    </p>
+    @if (correoHtml) {
+      <iframe class="lvr-correo__frame" [srcdoc]="correoHtml"
+        title="Vista previa del correo enviado a la entidad"></iframe>
+    }
+    <ng-template #footer>
+      <p-button label="Cerrar" (onClick)="mostrarCorreo = false" />
+    </ng-template>
+  </p-dialog>
+
+  <!-- ════════════════════════════════════════════
+       Modal: salir con cambios sin aplicar
+       (filtro, Limpiar, nueva consulta, cambio de pantalla)
+       ════════════════════════════════════════════ -->
+  <p-dialog
+    header="Tiene cambios sin aplicar"
+    [(visible)]="mostrarAdvertenciaSalida"
+    [modal]="true" [draggable]="false" [closeOnEscape]="true"
+    [style]="{ width: '480px', maxWidth: '95vw' }"
+    (onHide)="volverAAplicar()">
+    <div class="lvr-dialog lvr-dialog--alerta">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <p>
+        Hay <strong>{{ totalPendientes }}
+        {{ totalPendientes === 1 ? 'traslado sin aplicar' : 'traslados sin aplicar' }}</strong>.
+        Si continúa, se perderán y no se notificará a la entidad.
+      </p>
+    </div>
+    <ng-template #footer>
+      <p-button label="Volver para aplicar" [outlined]="true" severity="secondary"
+        (onClick)="volverAAplicar()" />
+      <p-button label="Descartar y continuar" icon="pi pi-trash" severity="danger"
+        (onClick)="continuarSinAplicar()" />
+    </ng-template>
+  </p-dialog>
 
   <!-- ════════════════════════════════════════════
        Modal: Directorio de Entidades (reutilizable)
