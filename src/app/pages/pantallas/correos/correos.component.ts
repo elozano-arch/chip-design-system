@@ -18,6 +18,7 @@ const GRUPOS = [
   'Importación',
   'Validaciones locales',
   'Validación central',
+  'Levantamiento de restricciones',
 ] as const;
 
 type Grupo = (typeof GRUPOS)[number];
@@ -319,6 +320,25 @@ export class CorreosComponent {
         { name: '{{#formularios_observaciones}}', descripcion: 'Sección repetible: formularios con deficiencias NO bloqueantes. Cada item usa {{nombre}} y {{observaciones}} (conteo).' },
         { name: '{{#formularios_exitosos}}', descripcion: 'Sección repetible: formularios aceptados sin deficiencias. Cada item usa {{nombre}}.' },
         { name: '{{url_detalle}}', descripcion: 'URL al detalle de las deficiencias' },
+      ],
+    },
+    {
+      grupo: 'Levantamiento de restricciones',
+      key: 'levantamiento-restricciones',
+      nombre: 'Cambio de clasificación de mensajes',
+      asunto: 'Levantamiento de restricciones - {{categoria}} - CHIP',
+      descripcion: 'Se envía a la entidad cuando el administrador aplica los cambios en Levantamiento de restricciones. Los traslados entre No permisibles y Permisibles no se registran uno a uno: se registran juntos al aplicar, y por eso sale un solo correo con todos los mensajes que cambiaron. Indica que la entidad debe ejecutar nuevamente la validación. El administrador no ve este correo en la interfaz.',
+      archivo: 'assets/correos/levantamiento-restricciones.html',
+      variables: [
+        { name: '{{entidad}}', descripcion: 'Razón social de la entidad notificada' },
+        { name: '{{categoria}}', descripcion: 'Categoría consultada' },
+        { name: '{{anio}}', descripcion: 'Año consultado' },
+        { name: '{{periodo}}', descripcion: 'Período consultado, según la periodicidad de la categoría (ej: Enero - Marzo)' },
+        { name: '{{fecha_hora}}', descripcion: 'Fecha y hora en que se aplicaron los cambios' },
+        { name: '{{total_traslados}}', descripcion: 'Cantidad total de mensajes que cambiaron de clasificación' },
+        { name: '{{#mensajes_a_permisibles}}', descripcion: 'Sección repetible: mensajes que pasaron a permisibles. Cada item usa {{codigo}} y {{descripcion}}.' },
+        { name: '{{#mensajes_a_no_permisibles}}', descripcion: 'Sección repetible: mensajes que pasaron a no permisibles. Cada item usa {{codigo}} y {{descripcion}}.' },
+        { name: '{{url_validacion}}', descripcion: 'URL a la pantalla donde la entidad ejecuta la validación' },
       ],
     },
   ];
