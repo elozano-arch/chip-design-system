@@ -18,6 +18,7 @@ const GRUPOS = [
   'Importación',
   'Validaciones locales',
   'Validación central',
+  'Envío y adjunto',
 ] as const;
 
 type Grupo = (typeof GRUPOS)[number];
@@ -319,6 +320,44 @@ export class CorreosComponent {
         { name: '{{#formularios_observaciones}}', descripcion: 'Sección repetible: formularios con deficiencias NO bloqueantes. Cada item usa {{nombre}} y {{observaciones}} (conteo).' },
         { name: '{{#formularios_exitosos}}', descripcion: 'Sección repetible: formularios aceptados sin deficiencias. Cada item usa {{nombre}}.' },
         { name: '{{url_detalle}}', descripcion: 'URL al detalle de las deficiencias' },
+      ],
+    },
+    {
+      grupo: 'Envío y adjunto',
+      key: 'envio-finalizado-adjunto',
+      nombre: 'Categoría enviada: siguiente paso, adjunto',
+      asunto: 'Categoría enviada - {{categoria}} - CHIP',
+      descripcion: 'El envío de la categoría finalizó (4-S). Si la categoría y el periodo admiten adjunto, el correo indica que el siguiente paso es enviarlo y advierte que iniciar un trabajo nuevo antes deja el envío sin adjunto. Propuesta para HU-FOR-019; el texto de la notificación del resultado del envío se define en HU-FOR-031.',
+      archivo: 'assets/correos/envio-finalizado-adjunto.html',
+      variables: [
+        { name: '{{nombre_usuario}}', descripcion: 'Nombre completo del usuario' },
+        { name: '{{entidad}}', descripcion: 'Entidad que reporta' },
+        { name: '{{categoria}}', descripcion: 'Categoría reportada' },
+        { name: '{{periodo}}', descripcion: 'Periodo del reporte' },
+        { name: '{{numero_envio}}', descripcion: 'Consecutivo del envío, sirve como soporte del reporte' },
+        { name: '{{fecha_hora}}', descripcion: 'Fecha y hora del envío' },
+        { name: '{{total_formularios}}', descripcion: 'Cantidad de formularios enviados' },
+        { name: '{{#formularios_exitosos}}', descripcion: 'Sección repetible: formularios enviados. Cada item usa {{nombre}}.' },
+        { name: '{{#adjunto_habilitado}}', descripcion: 'Sección condicional: sólo si la categoría y el periodo admiten adjunto' },
+        { name: '{{nombre_adjunto}}', descripcion: 'Nombre configurado para el adjunto de la categoría' },
+        { name: '{{url_envio}}', descripcion: 'URL a la sección de envío de Gestión de formularios' },
+      ],
+    },
+    {
+      grupo: 'Envío y adjunto',
+      key: 'adjunto-recibido',
+      nombre: 'Adjunto recibido',
+      asunto: 'Adjunto recibido - {{categoria}} - CHIP',
+      descripcion: 'Confirmación de recepción del adjunto (HU-FOR-019). Se envía al usuario que envió el adjunto cada vez que se guarda uno, también cuando reemplaza al anterior. Replica el correo actual de archivo adjunto recibido, que hoy reciben los responsables de la categoría.',
+      archivo: 'assets/correos/adjunto-recibido.html',
+      variables: [
+        { name: '{{nombre_usuario}}', descripcion: 'Nombre completo del usuario que envió el adjunto' },
+        { name: '{{entidad}}', descripcion: 'Entidad que reporta' },
+        { name: '{{categoria}}', descripcion: 'Categoría reportada' },
+        { name: '{{periodo}}', descripcion: 'Periodo del reporte' },
+        { name: '{{nombre_adjunto}}', descripcion: 'Nombre configurado para el adjunto de la categoría' },
+        { name: '{{fecha_hora}}', descripcion: 'Fecha y hora de recepción del adjunto' },
+        { name: '{{url_envio}}', descripcion: 'URL a la sección de envío de Gestión de formularios' },
       ],
     },
   ];
