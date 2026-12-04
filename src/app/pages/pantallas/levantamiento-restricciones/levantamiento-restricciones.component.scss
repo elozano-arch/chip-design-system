@@ -95,7 +95,9 @@
   border: 1px solid var(--chip-grey-200);
   border-radius: var(--radius-md);
   background: #fff;
-  overflow: hidden;
+  /* clip (no hidden): hidden crea un contenedor de scroll y anula el sticky
+     de la barra de aplicación. */
+  overflow: clip;
 }
 
 .lvr-pick__header {
@@ -245,6 +247,30 @@
     color: var(--chip-grey-700);
     line-height: 1.35;
   }
+
+  /* Movido en esta sesión, sin registrar: acento lateral en amarillo de aviso */
+  &--pendiente {
+    border-left: 3px solid var(--chip-warning);
+    padding-left: 8px;
+  }
+
+  &__pendiente {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border: 1px dashed #8B6914;
+    border-radius: 999px;
+    background: var(--chip-bg-corn-silk);
+    font-family: var(--font-body);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+    color: #5D4F00;
+
+    i { font-size: 10px; }
+  }
 }
 
 /* Badge "Modificado" — usa la paleta cobalto del DS para destacar movimientos
@@ -332,26 +358,242 @@
   }
 }
 
-/* ─── Diálogo de confirmación ─── */
-.lvr-dialog-confirm {
-  text-align: center;
-  padding: 8px 0 4px;
+/* ─── Contador de seleccionados (por lista) ───
+   Se distingue del total de la lista (píldora rellena con el color de la
+   lista, en el encabezado de la sección): aquí es un chip de borde, dentro de
+   la lista, con ícono de casilla y la palabra "seleccionados". */
+.lvr-sel {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--chip-grey-300);
+  border-radius: 999px;
+  background: #fff;
   font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--chip-grey-700);
+  white-space: nowrap;
 
-  &__icon {
-    display: block;
-    margin: 0 auto 12px;
-    font-size: 36px;
-    color: var(--chip-warning);
+  i { font-size: 12px; }
+
+  &--activa {
+    border-color: var(--chip-cobalt-700);
+    color: var(--chip-cobalt-700);
+  }
+}
+
+/* Seleccionados que la búsqueda oculta: aviso visible (no tooltip), en el
+   fondo de aviso del Kit, justo bajo el buscador que lo provoca. */
+.lvr-sel-ocultos {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--chip-bg-corn-silk);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: var(--chip-grey-800);
+  line-height: 1.4;
+
+  i {
+    font-size: 13px;
+    margin-top: 2px;
+  }
+}
+
+/* ─── Barra de aplicación (sticky al pie de la sección) ───
+   Neutra sin pendientes; en amarillo de aviso con traslados sin aplicar. */
+.lvr-apply {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  border-top: 1px solid var(--chip-grey-200);
+  background: #fff;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 12px 20px;
   }
 
-  p {
-    margin: 0 0 10px;
+  &__estado {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+
+    > i {
+      font-size: 18px;
+      margin-top: 1px;
+      color: var(--chip-success);
+    }
+  }
+
+  &__titulo {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--chip-grey-900);
+  }
+
+  &__detalle {
+    margin: 2px 0 0;
+    font-family: var(--font-body);
+    font-size: 12.5px;
     color: var(--chip-grey-700);
-    line-height: 1.5;
-
-    &:last-child { margin-bottom: 0; }
+    line-height: 1.4;
   }
+
+  &__acciones {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  &--pendiente {
+    border-top: 3px solid var(--chip-warning);
+    background: var(--chip-bg-corn-silk);
+
+    .lvr-apply__estado > i { color: #8B6914; }
+  }
+
+  &__error {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 20px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--chip-danger);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    background: rgba(244, 67, 54, 0.06);
+
+    > i {
+      font-size: 18px;
+      margin-top: 1px;
+      color: var(--chip-danger);
+    }
+
+    > div { flex: 1; min-width: 0; }
+
+    .lvr-apply__titulo { color: #B71C1C; }
+  }
+}
+
+/* ─── Contenido de los modales ─── */
+.lvr-dialog {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--chip-grey-800);
+  line-height: 1.5;
+
+  p { margin: 0; }
+
+  &__intro { margin-bottom: 12px !important; }
+
+  &__datos {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--chip-bg-white-smoke);
+
+    dt {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--chip-grey-700);
+    }
+
+    dd {
+      margin: 0;
+      font-size: 13px;
+      color: var(--chip-grey-900);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__conteos {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  &__ok { color: var(--chip-success); }
+  &__ko { color: var(--chip-danger); }
+
+  &__aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--chip-bg-solitude);
+    font-size: 13px;
+
+    i {
+      color: var(--chip-cobalt-700);
+      margin-top: 3px;
+    }
+  }
+
+  &--alerta {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    > i {
+      font-size: 22px;
+      color: #8B6914;
+    }
+  }
+}
+
+/* ─── Mock del correo (sólo demo) ─── */
+.lvr-correo__nota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--chip-bg-solitude);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: var(--chip-grey-800);
+
+  i { color: var(--chip-cobalt-700); }
+}
+
+.lvr-correo__frame {
+  display: block;
+  width: 100%;
+  height: 65vh;
+  border: 1px solid var(--chip-grey-200);
+  border-radius: var(--radius-sm);
+  background: var(--chip-bg-white-smoke);
 }
 
 /* ─── Responsive ─── */
