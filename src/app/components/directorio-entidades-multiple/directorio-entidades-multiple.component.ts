@@ -194,6 +194,16 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
     this.filtrosColapsados = false;
   }
 
+  /** Marcadas que no estaban en [seleccionadas]: se agregarán al aceptar (visibles o no). */
+  get porAgregar(): number {
+    return this.seleccion.filter(e => !this.seleccionadas.some(s => s.codigo === e.codigo)).length;
+  }
+
+  /** De [seleccionadas] desmarcadas: se retirarán al aceptar (visibles o no). */
+  get porRetirar(): number {
+    return this.seleccionadas.filter(s => !this.seleccion.some(e => e.codigo === s.codigo)).length;
+  }
+
   /** True si la entidad está en la selección actual. */
   estaSeleccionada(e: Entidad): boolean {
     return this.seleccion.some(s => s.codigo === e.codigo);

@@ -163,8 +163,12 @@
   </div>
 
   <ng-template #footer>
-    <span class="dir-ent__footer-count">
-      {{ seleccion.length }} seleccionada{{ seleccion.length === 1 ? '' : 's' }}
+    <span class="dir-ent__footer-count" aria-live="polite">
+      @if (porAgregar || porRetirar) {
+        {{ porAgregar }} por agregar · {{ porRetirar }} por retirar
+      } @else {
+        Sin cambios pendientes
+      }
     </span>
     <p-button label="Cancelar" icon="pi pi-times" [text]="true" severity="secondary"
       (onClick)="cancelar()" />
