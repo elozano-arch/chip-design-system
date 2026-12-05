@@ -334,15 +334,16 @@ export class EntidadesAgregadasComponent {
     }
 
     if (this.resultadoDemo === 'parcial') {
-      // Falla una parte: los retiros si los hay; si no, las altas desde la segunda.
+      // Falla una parte: los retiros si los hay; si no, las altas desde la
+      // segunda (con una sola alta, falla esa).
       const fallanRetiros = retiros.length > 0;
-      const altasOk = fallanRetiros ? altas : altas.slice(0, 1);
-      const noAplicadas = fallanRetiros ? retiros : altas.slice(1);
+      const altasOk = fallanRetiros ? altas : altas.length > 1 ? altas.slice(0, 1) : [];
+      const noAplicadas = fallanRetiros ? retiros : altas.length > 1 ? altas.slice(1) : altas;
       if (noAplicadas.length) {
         this.entidadesSeleccionadas = [...this.entidadesSeleccionadas, ...altasOk];
         const nombres = noAplicadas.map(e => e.razonSocial).join(', ');
         const aplicado = altasOk.length
-          ? `Se agregaron ${altasOk.length} entidad${altasOk.length === 1 ? '' : 'es'}.`
+          ? `Se ${altasOk.length === 1 ? 'agregó' : 'agregaron'} ${altasOk.length} entidad${altasOk.length === 1 ? '' : 'es'}.`
           : 'No se agregaron entidades.';
         this.alertaResultado = {
           severity: 'warn',
