@@ -1661,7 +1661,7 @@ export class FormulariosComponent implements OnDestroy {
 
     if (!nombre.toLowerCase().endsWith(this.EXTENSION_ADJUNTO)) {
       this.adjuntoFileError =
-        `"${nombre}" no es un archivo PDF. El adjunto sólo admite documentos .pdf.`;
+        `"${nombre}" no es un archivo PDF. El adjunto solo admite documentos .pdf.`;
       input.value = '';
       return;
     }
