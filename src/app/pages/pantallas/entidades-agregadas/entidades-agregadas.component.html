@@ -7,8 +7,8 @@
     <h1 class="form-header__title">Entidades agregadas</h1>
     <div class="form-header__row">
       <p class="form-header__desc">
-        Seleccione la entidad principal y la categoría para habilitar el directorio, asigne una o
-        varias entidades agregadas y revise el listado resultante.
+        Seleccione la entidad principal y la categoría, gestione las entidades agregadas desde el
+        directorio y revise el listado resultante.
       </p>
     </div>
   </div>
@@ -144,21 +144,12 @@
       </span>
       <div class="ent-list-header__actions">
         <p-button
-          label="Asignar entidades agregadas"
+          label="Gestión de entidades agregadas"
           icon="pi pi-building-columns"
           [disabled]="!puedeAsignar"
           (onClick)="abrirDirectorio()"
           [pTooltip]="puedeAsignar ? '' : 'Aplique la búsqueda (entidad y categoría) primero'"
           tooltipPosition="top" />
-        @if (entidadesSeleccionadas.length) {
-          <p-button
-            label="Quitar todas"
-            icon="pi pi-trash"
-            [text]="true"
-            severity="danger"
-            size="small"
-            (onClick)="pedirQuitarTodas()" />
-        }
       </div>
     </div>
 
@@ -174,7 +165,7 @@
       styleClass="p-datatable-sm ent-table">
       <ng-template #caption>
         <span class="sr-only">
-          Entidades seleccionadas para la categoría {{ categoriaLabel || 'sin definir' }}
+          Entidades agregadas de la categoría {{ categoriaLabel || 'sin definir' }}
         </span>
       </ng-template>
 
@@ -186,7 +177,6 @@
           <th scope="col" pSortableColumn="departamento">Departamento <p-sortIcon field="departamento" /></th>
           <th scope="col" pSortableColumn="municipio">Municipio <p-sortIcon field="municipio" /></th>
           <th scope="col" pSortableColumn="estado">Estado <p-sortIcon field="estado" /></th>
-          <th scope="col" class="ent-table__actions-col">Acciones</th>
         </tr>
       </ng-template>
 
@@ -202,30 +192,18 @@
               [value]="entidad.estado"
               [severity]="entidad.estado === 'Activo' ? 'success' : 'danger'" />
           </td>
-          <td class="ent-table__actions-col">
-            <p-button
-              icon="pi pi-times"
-              [rounded]="true"
-              [text]="true"
-              severity="danger"
-              size="small"
-              (onClick)="pedirQuitarEntidad(entidad)"
-              [attr.aria-label]="'Quitar ' + entidad.razonSocial"
-              pTooltip="Quitar de la lista"
-              tooltipPosition="left" />
-          </td>
         </tr>
       </ng-template>
 
       <ng-template #emptymessage>
         <tr>
-          <td colspan="7" class="ent-empty">
+          <td colspan="6" class="ent-empty">
             <i class="pi pi-inbox" aria-hidden="true"></i>
             <p>
               @if (!puedeAsignar) {
-                Seleccione entidad y categoría y haga clic en «Aplicar filtros» para habilitar la asignación.
+                Seleccione entidad y categoría y haga clic en «Aplicar filtros» para consultar las entidades agregadas.
               } @else {
-                Aún no hay entidades agregadas. Use «Asignar entidades agregadas» para abrir el directorio.
+                Aún no hay entidades agregadas. Use «Gestión de entidades agregadas» para abrir el directorio.
               }
             </p>
           </td>
@@ -241,45 +219,16 @@
     [filtrosColapsables]="true"
     (seleccionar)="onEntidadSeleccionada($event)" />
 
-  <!-- Directorio de entidades agregadas (selección múltiple — refleja lo ya seleccionado al reabrir) -->
+  <!-- Directorio de entidades agregadas (HU-ENT-029): muestra las entidades en
+       cualquier estado, con las agregadas vigentes marcadas. Marcar agrega y
+       desmarcar retira; los cambios se aplican al aceptar. -->
   <app-directorio-entidades-multiple
     [(visible)]="directorioVisible"
-    [showEstadoFilter]="false"
+    [showEstadoFilter]="true"
     [filtrosColapsables]="true"
     [seleccionadas]="entidadesSeleccionadas"
+    [excluirCodigos]="selectedEntidad ? [selectedEntidad.codigo] : []"
+    [contexto]="contextoDirectorio"
     (seleccionar)="onEntidadesSeleccionadas($event)" />
 
-  <!-- Alerta de confirmación al quitar de la lista (puntual o todas) -->
-  <p-dialog
-    [header]="entidadAQuitar ? 'Quitar entidad de la lista' : 'Quitar todas las entidades'"
-    [(visible)]="confirmQuitarVisible"
-    [modal]="true" [draggable]="false" [closeOnEscape]="true"
-    [style]="{ width: '440px' }"
-    (onHide)="cancelarQuitar()">
-    <div class="ent-dialog-confirm">
-      <i class="pi pi-exclamation-triangle ent-dialog-confirm__icon" aria-hidden="true"></i>
-      @if (entidadAQuitar) {
-        <p>
-          ¿Seguro que desea quitar la entidad
-          <strong>"{{ entidadAQuitar.codigo }} · {{ entidadAQuitar.razonSocial }}"</strong>
-          de la lista?
-        </p>
-      } @else {
-        <p>
-          ¿Seguro que desea quitar las
-          <strong>{{ entidadesSeleccionadas.length }} entidades</strong>
-          de la lista?
-        </p>
-      }
-      <p class="ent-dialog-confirm__hint">
-        <i class="pi pi-info-circle" aria-hidden="true"></i>
-        Podrá volver a agregarla{{ entidadAQuitar ? '' : 's' }} desde «Asignar entidades agregadas».
-      </p>
-    </div>
-    <ng-template #footer>
-      <p-button label="Cancelar" [text]="true" severity="secondary" (onClick)="cancelarQuitar()" />
-      <p-button [label]="entidadAQuitar ? 'Quitar' : 'Quitar todas'" icon="pi pi-trash"
-        severity="danger" (onClick)="confirmarQuitar()" />
-    </ng-template>
-  </p-dialog>
 </div>

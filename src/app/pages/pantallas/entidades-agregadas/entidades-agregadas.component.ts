@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -23,13 +22,13 @@ import { Entidad } from '../../../components/directorio-entidades/directorio-ent
 /**
  * Pantalla "Entidades agregadas".
  *
- * Flujo (gating Entidad → Categoría → Asignar):
+ * Flujo (gating Entidad → Categoría → Gestionar):
  *   1. El usuario elige una Entidad principal (obligatorio, selección única).
  *   2. Al elegirla se habilita la Categoría (obligatorio).
- *   3. Con Entidad + Categoría se habilita "Asignar entidades agregadas", que
- *      abre el directorio de selección múltiple.
- *   4. La pantalla muestra el listado de entidades agregadas, con opción de
- *      quitarlas individualmente o todas.
+ *   3. Con Entidad + Categoría se habilita "Gestión de entidades agregadas", que
+ *      abre el directorio de selección múltiple con las agregadas marcadas.
+ *      Marcar agrega y desmarcar retira; los cambios se aplican al aceptar.
+ *   4. La pantalla muestra el listado de entidades agregadas, solo de consulta.
  *
  * Reúso de modales (decisión: un solo componente por tipo + flags):
  *   - <app-directorio-entidades> (selección única) para la Entidad principal.
@@ -55,7 +54,7 @@ type TipoUsuario = 'L' | 'A' | 'C';
   standalone: true,
   imports: [
     CommonModule, FormsModule,
-    ButtonModule, DialogModule, SelectModule, TableModule, TagModule, ToastModule, TooltipModule,
+    ButtonModule, SelectModule, TableModule, TagModule, ToastModule, TooltipModule,
     InputTextModule, IconFieldModule, InputIconModule, ChipModule,
     AppBreadcrumbComponent, DirectorioEntidadesComponent, DirectorioEntidadesMultipleComponent,
   ],
@@ -134,11 +133,6 @@ export class EntidadesAgregadasComponent {
   directorioVisible = false;
   entidadesSeleccionadas: Entidad[] = [];
 
-  // Alerta de confirmación al quitar de la lista (acción destructiva)
-  confirmQuitarVisible = false;
-  /** Entidad puntual a quitar; null ⇒ se quitarán todas. */
-  entidadAQuitar: Entidad | null = null;
-
   constructor(private readonly messages: MessageService) {}
 
   /** True cuando hay una Entidad principal elegida (habilita la Categoría). */
@@ -161,7 +155,7 @@ export class EntidadesAgregadasComponent {
     return (this.entidadSeleccionada ? 1 : 0) + (this.categoriaSeleccionada ? 1 : 0);
   }
 
-  /** "Asignar entidades agregadas" se habilita tras una búsqueda aplicada. */
+  /** "Gestión de entidades agregadas" se habilita tras una búsqueda aplicada. */
   get puedeAsignar(): boolean {
     return this.busquedaAplicada;
   }
@@ -220,10 +214,27 @@ export class EntidadesAgregadasComponent {
     this.invalidarBusqueda();
   }
 
-  /** Aplica los filtros: marca la búsqueda y colapsa el panel para dar alto a la tabla. */
+  /**
+   * Agregadas vigentes de ejemplo (mock): una activa y una inactiva, para que la
+   * grilla no salga vacía y se pueda demostrar el retiro de una inactiva.
+   * Los códigos existen en el mock del directorio múltiple.
+   */
+  private readonly agregadasMock: Entidad[] = [
+    { codigo: '210111001', nit: '800.123.456-1', razonSocial: 'Municipio de Leticia', departamento: 'Amazonas', municipio: 'Leticia', estado: 'Activo' },
+    { codigo: '210111076', nit: '800.345.678-3', razonSocial: 'Municipio de Puerto Nariño', departamento: 'Amazonas', municipio: 'Puerto Nariño', estado: 'Inactivo' },
+  ];
+
+  /** Contexto aplicado (entidad|categoría): si cambia, el directorio se abre limpio. */
+  get contextoDirectorio(): string {
+    return this.busquedaAplicada ? `${this.selectedEntidad?.codigo ?? ''}|${this.selectedCategoria}` : '';
+  }
+
+  /** Aplica los filtros: carga las agregadas vigentes y colapsa el panel para dar alto a la tabla. */
   buscar(): void {
     if (!this.filtrosValidos) return;
     this.busquedaAplicada = true;
+    this.entidadesSeleccionadas = this.agregadasMock
+      .filter(e => e.codigo !== this.selectedEntidad?.codigo);
     this.filtersCollapsed = true;
   }
 
@@ -241,46 +252,32 @@ export class EntidadesAgregadasComponent {
     this.directorioVisible = true;
   }
 
-  /** Recibe la selección múltiple del directorio y reemplaza la lista actual. */
+  /**
+   * Aplica los cambios del directorio al aceptar: las marcadas que no estaban
+   * agregadas se agregan (registro nuevo) y las agregadas desmarcadas se
+   * retiran (cierre de vigencia). Sin cambios no se registra nada.
+   */
   onEntidadesSeleccionadas(entidades: Entidad[]): void {
-    this.entidadesSeleccionadas = [...entidades];
-    this.messages.add({
-      severity: 'success',
-      summary: 'Selección actualizada',
-      detail: entidades.length
-        ? `${entidades.length} entidad${entidades.length === 1 ? '' : 'es'} en la lista.`
-        : 'No hay entidades seleccionadas.',
-      life: 4000,
-    });
-  }
+    const antes = new Set(this.entidadesSeleccionadas.map(e => e.codigo));
+    const despues = new Set(entidades.map(e => e.codigo));
+    const agregadas = entidades.filter(e => !antes.has(e.codigo)).length;
+    const retiradas = this.entidadesSeleccionadas.filter(e => !despues.has(e.codigo)).length;
 
-  /** Abre la alerta de confirmación para quitar una entidad puntual. */
-  pedirQuitarEntidad(entidad: Entidad): void {
-    this.entidadAQuitar = entidad;
-    this.confirmQuitarVisible = true;
-  }
-
-  /** Abre la alerta de confirmación para quitar todas las entidades. */
-  pedirQuitarTodas(): void {
-    if (!this.entidadesSeleccionadas.length) return;
-    this.entidadAQuitar = null;
-    this.confirmQuitarVisible = true;
-  }
-
-  /** Ejecuta la acción confirmada (puntual o todas) y cierra la alerta. */
-  confirmarQuitar(): void {
-    if (this.entidadAQuitar) {
-      const codigo = this.entidadAQuitar.codigo;
-      this.entidadesSeleccionadas = this.entidadesSeleccionadas.filter(e => e.codigo !== codigo);
-    } else {
-      this.entidadesSeleccionadas = [];
+    if (!agregadas && !retiradas) {
+      this.messages.add({
+        severity: 'info', summary: 'Sin cambios',
+        detail: 'No se registraron cambios en las entidades agregadas.', life: 4000,
+      });
+      return;
     }
-    this.cancelarQuitar();
-  }
 
-  /** Cierra la alerta sin aplicar cambios. */
-  cancelarQuitar(): void {
-    this.confirmQuitarVisible = false;
-    this.entidadAQuitar = null;
+    this.entidadesSeleccionadas = [...entidades];
+    const partes: string[] = [];
+    if (agregadas) partes.push(`${agregadas} agregada${agregadas === 1 ? '' : 's'}`);
+    if (retiradas) partes.push(`${retiradas} retirada${retiradas === 1 ? '' : 's'}`);
+    this.messages.add({
+      severity: 'success', summary: 'Entidades agregadas actualizadas',
+      detail: `${partes.join(' y ')}.`, life: 4000,
+    });
   }
 }

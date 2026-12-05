@@ -6,6 +6,7 @@
   [closeOnEscape]="true"
   [style]="{ width: '1000px', maxWidth: '95vw', maxHeight: '90vh' }"
   styleClass="dir-ent-dialog"
+  closeAriaLabel="Cerrar directorio de entidades"
   header="Directorio de Entidades">
 
   <div class="dir-ent">
@@ -55,6 +56,8 @@
         <div class="dir-ent__field">
           <label for="dir-ent-m-mun">Municipio</label>
           <p-select inputId="dir-ent-m-mun" [options]="municipioOptions" [(ngModel)]="fMunicipio"
+            [disabled]="!fDepartamento"
+            [pTooltip]="fDepartamento ? '' : 'Seleccione un departamento primero'" tooltipPosition="top"
             placeholder="Todos" appendTo="body" class="w-full" />
         </div>
         @if (showEstadoFilter) {
@@ -98,12 +101,15 @@
         [stripedRows]="true"
         [rowHover]="true"
         [(selection)]="seleccion"
+        [selectionPageOnly]="true"
+        sortField="razonSocial"
+        [sortOrder]="1"
         dataKey="codigo"
         [attr.aria-label]="'Tabla de entidades disponibles para selección múltiple'">
         <ng-template #header>
           <tr>
             <th style="width: 44px">
-              <p-tableHeaderCheckbox [attr.aria-label]="'Seleccionar todas las entidades de la página'" />
+              <p-tableHeaderCheckbox ariaLabel="Seleccionar todas las entidades de la página" />
             </th>
             <th pSortableColumn="codigo" style="width: 96px">Código <p-sortIcon field="codigo" /></th>
             <th pSortableColumn="nit" style="width: 128px">NIT <p-sortIcon field="nit" /></th>
@@ -118,7 +124,7 @@
         <ng-template #body let-e>
           <tr [class.dir-ent__row--selected]="estaSeleccionada(e)">
             <td>
-              <p-tableCheckbox [value]="e" [attr.aria-label]="'Seleccionar ' + e.razonSocial" />
+              <p-tableCheckbox [value]="e" [ariaLabel]="'Seleccionar ' + e.razonSocial" />
             </td>
             <td><span class="dir-ent__code">{{ e.codigo }}</span></td>
             <td>{{ e.nit }}</td>

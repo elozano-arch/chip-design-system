@@ -52,6 +52,15 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   /** Entidades ya seleccionadas — se reflejan marcadas al abrir el modal. */
   @Input() seleccionadas: Entidad[] = [];
 
+  /**
+   * Contexto del invocador (p. ej. entidad|categoría). Si cambia, el modal
+   * vuelve a abrirse sin filtros ni resultados; si no, conserva la consulta.
+   */
+  @Input() contexto = '';
+
+  /** Códigos que no se listan (p. ej. la propia entidad agregadora). */
+  @Input() excluirCodigos: string[] = [];
+
   /** Muestra/oculta el filtro de Estado del modal. */
   @Input() showEstadoFilter = true;
 
@@ -104,6 +113,9 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   ];
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['contexto'] && !changes['contexto'].firstChange) {
+      this.limpiar();
+    }
     // Al abrir el modal, sincroniza la selección interna con lo que el padre
     // tiene guardado (refleja también las entidades que el padre haya quitado).
     if (changes['visible'] && this.visible) {
@@ -112,8 +124,14 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   }
 
   // Opciones de departamento/municipio derivadas del listado
-  get departamentoOptions() {
+  /** Listado base: el recibido o el mock, sin los códigos excluidos. */
+  private get base(): Entidad[] {
     const data = this.entidades ?? this.entidadesMock;
+    return data.filter(e => !this.excluirCodigos.includes(e.codigo));
+  }
+
+  get departamentoOptions() {
+    const data = this.base;
     const set = new Set(data.map(e => e.departamento));
     return [
       { label: 'Todos', value: '' },
@@ -122,7 +140,7 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   }
 
   get municipioOptions() {
-    const data = this.entidades ?? this.entidadesMock;
+    const data = this.base;
     const filtrados = this.fDepartamento
       ? data.filter(e => e.departamento === this.fDepartamento)
       : data;
@@ -145,7 +163,7 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   }
 
   consultar() {
-    const data = this.entidades ?? this.entidadesMock;
+    const data = this.base;
     const qc = this.fCodigo.trim().toLowerCase();
     const qn = this.fNit.trim().toLowerCase();
     const qr = this.fRazonSocial.trim().toLowerCase();
