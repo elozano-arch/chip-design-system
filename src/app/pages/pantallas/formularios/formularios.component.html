@@ -913,7 +913,8 @@
     [draggable]="false"
     [style]="{ width: '520px', maxWidth: '95vw' }"
     [closable]="!cargandoAdjunto"
-    [closeOnEscape]="!cargandoAdjunto"
+    [closeOnEscape]="false"
+    closeAriaLabel="Cerrar"
     header="Enviar adjunto"
     (onHide)="cerrarAdjuntoDialog()">
 
@@ -980,7 +981,7 @@
         tooltipPosition="top">
         <p-button [label]="adjuntoActual ? 'Reemplazar adjunto' : 'Enviar adjunto'"
           [icon]="adjuntoActual ? 'pi pi-refresh' : 'pi pi-paperclip'"
-          [disabled]="!adjuntoFileName || cargandoAdjunto"
+          [disabled]="!adjuntoFileName || cargandoAdjunto || !puedeEnviarAdjunto"
           (onClick)="confirmarAdjunto()" />
       </span>
     </ng-template>

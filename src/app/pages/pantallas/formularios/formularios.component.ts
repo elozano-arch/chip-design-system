@@ -1,4 +1,4 @@
-import { Component, ViewChild, OnDestroy, inject } from '@angular/core';
+import { Component, HostListener, ViewChild, OnDestroy, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -1448,7 +1448,7 @@ export class FormulariosComponent implements OnDestroy {
    * real, contenido ejecutable y cifrado las hace el servidor; la de tamaño se
    * repite aquí para verla sin un archivo de más de 20 MB.
    */
-  demoResultadoCarga: 'exitoso' | 'lento' | 'formato' | 'tamano' | 'noPermitido'
+  demoResultadoCarga: 'exitoso' | 'lento' | 'formato' | 'tamano' | 'vacio' | 'noPermitido' | 'condiciones'
     | 'errorTecnico' | 'concurrencia' = 'exitoso';
 
   /**
@@ -1465,11 +1465,13 @@ export class FormulariosComponent implements OnDestroy {
     { label: 'Al elegir el archivo', items: [
       { label: 'Formato distinto de PDF', value: 'formato' },
       { label: 'Supera 20 MB', value: 'tamano' },
+      { label: 'Archivo vacío (0 KB)', value: 'vacio' },
     ] },
     { label: 'Al enviar', items: [
       { label: 'PDF no permitido (falso, ejecutable o cifrado)', value: 'noPermitido' },
       { label: 'Error técnico al guardar', value: 'errorTecnico' },
       { label: 'Otro usuario cargó un adjunto', value: 'concurrencia' },
+      { label: 'Se inició un trabajo en curso', value: 'condiciones' },
     ] },
   ];
 
@@ -1498,8 +1500,8 @@ export class FormulariosComponent implements OnDestroy {
    * qué control lo detectó.
    */
   private readonly MENSAJE_PDF_NO_PERMITIDO =
-    'El archivo no es un PDF válido o no está permitido por políticas de seguridad '
-    + '(contenido ejecutable, contraseña o cifrado). Verifique el documento e intente nuevamente.';
+    'El archivo no es un PDF válido o no está permitido por políticas de seguridad. '
+    + 'Verifique el documento e intente nuevamente.';
 
   /** El servidor avisó que otro usuario cargó un adjunto mientras tanto. */
   adjuntoConcurrencia = false;
@@ -1606,6 +1608,7 @@ export class FormulariosComponent implements OnDestroy {
   /** Motivo visible cuando la opción está inactiva (null si está activa). */
   get motivoAdjuntoInactivo(): string | null {
     if (this.puedeEnviarAdjunto || !this.adjuntoHabilitadoCategoria || !this.tienePermisoAdjunto) return null;
+    if (this.hayTrabajoEnCurso) return 'Se habilita cuando se envíe el trabajo en curso.';
     return 'Se habilita al enviar la categoría.';
   }
 
@@ -1614,6 +1617,16 @@ export class FormulariosComponent implements OnDestroy {
     this.resetAdjuntoDialog();
     this.adjuntoConcurrencia = false;
     this.showAdjuntoDialog = true;
+  }
+
+  /**
+   * Escape del diálogo de adjunto. El diálogo no usa closeOnEscape porque
+   * PrimeNG fija ese comportamiento al abrirse y no lo cambia cuando arranca
+   * la carga: durante la carga Escape no debe cerrar.
+   */
+  @HostListener('document:keydown.escape')
+  onEscapeAdjunto() {
+    if (this.showAdjuntoDialog) this.cerrarAdjuntoDialog();
   }
 
   cerrarAdjuntoDialog() {
@@ -1653,6 +1666,13 @@ export class FormulariosComponent implements OnDestroy {
       return;
     }
 
+    if (archivo.size === 0 || this.demoResultadoCarga === 'vacio') {
+      this.adjuntoFileError =
+        `"${archivo.name}" está vacío (0 KB). Seleccione un documento PDF con contenido.`;
+      input.value = '';
+      return;
+    }
+
     if (mb > this.MAX_ADJUNTO_MB) {
       this.adjuntoFileError =
         `"${archivo.name}" pesa ${this.formatearMb(mb)} y el máximo permitido es `
@@ -1676,10 +1696,18 @@ export class FormulariosComponent implements OnDestroy {
    * enviar es reemplazar: no hay un paso de confirmación aparte.
    */
   confirmarAdjunto() {
-    if (!this.adjuntoFileName || this.cargandoAdjunto) return;
+    if (!this.adjuntoFileName || this.cargandoAdjunto || !this.puedeEnviarAdjunto) return;
     switch (this.demoResultadoCarga) {
       case 'noPermitido':
         this.adjuntoFileError = this.MENSAJE_PDF_NO_PERMITIDO;
+        return;
+      case 'condiciones':
+        // Al guardar se verifican de nuevo las condiciones: mientras el
+        // usuario cargaba, la entidad aceptó la justificación de reenvío.
+        this.trabajoEnCurso = true;
+        this.adjuntoActual = null;
+        this.adjuntoFileError = 'No se guardó el adjunto: se inició un trabajo en curso para esta categoría. '
+          + 'El adjunto se habilita cuando se envíe el trabajo en curso.';
         return;
       case 'errorTecnico':
         this.adjuntoFileError = this.adjuntoActual
