@@ -84,6 +84,14 @@
 
     <!-- ── Resultados ── -->
     <section class="dir-ent__resultados" aria-label="Resultados de la búsqueda">
+      @if (errorConsulta) {
+        <div class="dir-ent__error" role="alert">
+          <p-message severity="error" styleClass="w-full"
+            text="No se pudo consultar las entidades. Los filtros se conservan; intente de nuevo." />
+          <p-button label="Reintentar" icon="pi pi-refresh" [outlined]="true" severity="secondary"
+            (onClick)="consultar()" />
+        </div>
+      }
       <h3 class="dir-ent__section-title">
         <i class="pi pi-list" aria-hidden="true"></i> Resultados
         @if (busquedaRealizada) {

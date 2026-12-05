@@ -12,6 +12,7 @@ import { DialogModule } from 'primeng/dialog';
 import { TagModule } from 'primeng/tag';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
+import { MessageModule } from 'primeng/message';
 
 import { Entidad } from '../directorio-entidades/directorio-entidades.component';
 
@@ -36,7 +37,7 @@ export type { Entidad };
     CommonModule, FormsModule,
     ButtonModule, InputTextModule, IconFieldModule, InputIconModule,
     SelectModule, TableModule, DialogModule, TagModule, CheckboxModule,
-    TooltipModule,
+    TooltipModule, MessageModule,
   ],
   templateUrl: './directorio-entidades-multiple.component.html',
   styleUrl: './directorio-entidades-multiple.component.scss',
@@ -57,6 +58,14 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
    * vuelve a abrirse sin filtros ni resultados; si no, conserva la consulta.
    */
   @Input() contexto = '';
+
+  /**
+   * Demostración del error de consulta (HU-ENT-029, escenario 15): la primera
+   * consulta falla y el reintento responde. Conserva los filtros.
+   */
+  @Input() simularErrorConsulta = false;
+  private yaFallo = false;
+  errorConsulta = false;
 
   /** Códigos que no se listan (p. ej. la propia entidad agregadora). */
   @Input() excluirCodigos: string[] = [];
@@ -113,6 +122,10 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   ];
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['simularErrorConsulta']) {
+      this.yaFallo = false;
+      this.errorConsulta = false;
+    }
     if (changes['contexto'] && !changes['contexto'].firstChange) {
       this.limpiar();
     }
@@ -163,6 +176,14 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   }
 
   consultar() {
+    if (this.simularErrorConsulta && !this.yaFallo) {
+      this.yaFallo = true;
+      this.errorConsulta = true;
+      this.resultados = [];
+      this.busquedaRealizada = false;
+      return;
+    }
+    this.errorConsulta = false;
     const data = this.base;
     const qc = this.fCodigo.trim().toLowerCase();
     const qn = this.fNit.trim().toLowerCase();

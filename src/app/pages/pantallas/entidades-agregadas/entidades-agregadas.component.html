@@ -48,6 +48,11 @@
             appendTo="body" styleClass="ent-demo-switch__select" />
         </div>
 
+        <!-- Escenario 4: entidad tipo L no válida para operar. -->
+        @if (alertaEntidad) {
+          <p-message severity="warn" styleClass="w-full ent-alerta" [text]="alertaEntidad" />
+        }
+
         <div class="chip-filters__fields chip-filters__fields--2col">
 
           <!-- Entidad (obligatorio). Tipos L y A: la traen resuelta y el campo
@@ -104,17 +109,17 @@
           <div class="chip-filters__field">
             <label for="ea-categoria">Categoría <span class="field-required" aria-hidden="true">*</span></label>
             <p-select inputId="ea-categoria"
-              [options]="categoriaOptions"
+              [options]="categoriasEntidad"
               [(ngModel)]="selectedCategoria"
               optionLabel="label"
               optionValue="value"
-              placeholder="Seleccione categoría"
+              [placeholder]="entidadSeleccionada && !alertaEntidad && !categoriasEntidad.length ? 'Sin categorías habilitadas' : 'Seleccione categoría'"
               [filter]="true"
               filterBy="label"
               filterPlaceholder="Buscar categoría"
               appendTo="body"
               class="w-full"
-              [disabled]="!entidadSeleccionada"
+              [disabled]="!categoriaHabilitada"
               aria-required="true"
               (onChange)="onCategoriaChange()"
               [pTooltip]="ayudaCategoria"
@@ -136,6 +141,28 @@
 
   <!-- ══ Paso 2 — Entidades agregadas ══ -->
   <section class="ent-step" role="region" aria-label="Entidades agregadas">
+    <!-- Simulación de lo que en producción responde el backend. -->
+    <div class="ent-demo-switch" role="group" aria-label="Simulación de respuestas del sistema">
+      <i class="pi pi-sliders-h" aria-hidden="true"></i>
+      <label for="ea-resultado">Resultado al aceptar <span class="ent-demo-switch__tag">demostración</span></label>
+      <p-select inputId="ea-resultado"
+        [options]="resultadoOptions" optionLabel="label" optionValue="value"
+        [(ngModel)]="resultadoDemo" appendTo="body" styleClass="ent-demo-switch__select" />
+      <label for="ea-consulta">Consulta del directorio</label>
+      <p-select inputId="ea-consulta"
+        [options]="consultaOptions" optionLabel="label" optionValue="value"
+        [(ngModel)]="errorConsultaDemo" appendTo="body" styleClass="ent-demo-switch__select" />
+    </div>
+
+    <!-- Escenarios 10 y 15: alerta visible de lo que no se aplicó. -->
+    @if (alertaResultado) {
+      <div class="ent-alerta-resultado" role="alert">
+        <p-message [severity]="alertaResultado.severity" styleClass="w-full" [text]="alertaResultado.texto" />
+        <p-button label="Reintentar" icon="pi pi-refresh" [outlined]="true" severity="secondary"
+          (onClick)="abrirDirectorio()" />
+      </div>
+    }
+
     <div class="ent-list-header">
       <h2 class="ent-step__title">Entidades agregadas</h2>
       <span class="ent-list-header__count" aria-live="polite">
@@ -229,6 +256,7 @@
     [seleccionadas]="entidadesSeleccionadas"
     [excluirCodigos]="selectedEntidad ? [selectedEntidad.codigo] : []"
     [contexto]="contextoDirectorio"
+    [simularErrorConsulta]="errorConsultaDemo"
     (seleccionar)="onEntidadesSeleccionadas($event)" />
 
 </div>

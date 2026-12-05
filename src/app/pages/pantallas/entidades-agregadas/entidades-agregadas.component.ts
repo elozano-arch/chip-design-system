@@ -12,6 +12,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { ChipModule } from 'primeng/chip';
+import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 
 import { AppBreadcrumbComponent } from '../../../components/app-breadcrumb/app-breadcrumb.component';
@@ -36,18 +37,18 @@ import { Entidad } from '../../../components/directorio-entidades/directorio-ent
  *     entidades agregadas; al reabrir refleja lo ya seleccionado.
  *   Ambos directorios quedan intactos para el wizard de Formularios.
  *
- * Tipo de usuario (mock de demostración) — determina cómo se resuelve la Entidad:
- *   • 'L' (Local)            → opera una sola entidad: se carga por defecto (campo bloqueado).
- *   • 'A' (Analista)         → no tiene entidad asociada: el campo queda bloqueado
- *                               y vacío, y con él la Categoría, que depende de la
- *                               entidad. Sin entidad no hay nada que consultar.
- *   • 'C' (Consolidadora/    → operan sobre varias entidades: eligen una desde el
- *         Estratégico)          Directorio de Entidades. C y E comparten comportamiento,
- *                               por eso se unifican en una sola opción.
- * En producción vendría de la sesión/backend; aquí se mockea con un selector.
- * No se incluye el escenario de entidad inactiva (alerta).
+ * Casos de demostración (HU-ENT-027). En producción los determina el backend:
+ *   • Tipo L: su entidad se carga sola (campo bloqueado). Variantes: válida,
+ *     no válida (escenario 4: inactiva o no vigente, no agregadora, sin ámbito
+ *     vigente → alerta y filtros inhabilitados) y sin categorías (escenario 8).
+ *   • Tipo C o E: eligen la entidad del Directorio de Entidades (HU-ENT-028).
+ *   • Tipo A: sin entidades disponibles (escenario 13).
+ *   • Resultado al aceptar (escenarios 10 y 15): todo aplicado, falla parcial
+ *     o falla total.
+ *   • Consulta del directorio (HU-ENT-029, escenario 15): normal o con error.
  */
-type TipoUsuario = 'L' | 'A' | 'C';
+type TipoUsuario = 'L' | 'L_INACTIVA' | 'L_NO_AGREGADORA' | 'L_SIN_AMBITO' | 'L_SIN_CATEGORIAS' | 'C' | 'A';
+type ResultadoDemo = 'ok' | 'parcial' | 'total';
 
 @Component({
   selector: 'app-entidades-agregadas',
@@ -55,7 +56,7 @@ type TipoUsuario = 'L' | 'A' | 'C';
   imports: [
     CommonModule, FormsModule,
     ButtonModule, SelectModule, TableModule, TagModule, ToastModule, TooltipModule,
-    InputTextModule, IconFieldModule, InputIconModule, ChipModule,
+    InputTextModule, IconFieldModule, InputIconModule, ChipModule, MessageModule,
     AppBreadcrumbComponent, DirectorioEntidadesComponent, DirectorioEntidadesMultipleComponent,
   ],
   providers: [MessageService],
@@ -83,11 +84,50 @@ export class EntidadesAgregadasComponent {
     departamento: 'Bogotá D.C.', municipio: 'Bogotá D.C.', estado: 'Activo',
   };
   readonly tiposUsuarioOptions = [
-    { label: 'Tipo L · Entidad local (carga automática)', value: 'L' },
-    { label: 'Tipo A · Analista (sin entidad asociada)', value: 'A' },
-    { label: 'Tipo C/E · Consolidadora o Estratégico (selecciona del directorio)', value: 'C' },
+    { label: 'Tipo L · Entidad válida', value: 'L' },
+    { label: 'Tipo L · Entidad inactiva o no vigente', value: 'L_INACTIVA' },
+    { label: 'Tipo L · Entidad no agregadora', value: 'L_NO_AGREGADORA' },
+    { label: 'Tipo L · Entidad sin ámbito vigente', value: 'L_SIN_AMBITO' },
+    { label: 'Tipo L · Entidad sin categorías habilitadas', value: 'L_SIN_CATEGORIAS' },
+    { label: 'Tipo C o E · Selecciona del directorio', value: 'C' },
+    { label: 'Tipo A · Sin entidades disponibles', value: 'A' },
   ];
   tipoUsuario: TipoUsuario = 'L';
+
+  /** Alerta del escenario 4 por cada condición no cumplida (tipo L). */
+  private readonly alertasEntidad: Partial<Record<TipoUsuario, string>> = {
+    L_INACTIVA: 'Su entidad está inactiva o no vigente. No es posible configurar entidades agregadas.',
+    L_NO_AGREGADORA: 'Su entidad no está configurada como agregadora. No es posible configurar entidades agregadas.',
+    L_SIN_AMBITO: 'Su entidad no tiene un ámbito vigente. No es posible configurar entidades agregadas.',
+  };
+
+  /** Alerta de la entidad de contexto (null si es válida para operar). */
+  get alertaEntidad(): string | null {
+    return this.alertasEntidad[this.tipoUsuario] ?? null;
+  }
+
+  /** Categorías vigentes de la entidad: ninguna en el caso del escenario 8. */
+  get categoriasEntidad() {
+    return this.tipoUsuario === 'L_SIN_CATEGORIAS' ? [] : this.categoriaOptions;
+  }
+
+  /** Resultado simulado al aceptar el modal (escenarios 10 y 15). */
+  readonly resultadoOptions = [
+    { label: 'Se aplican todos los cambios', value: 'ok' },
+    { label: 'Falla parcial', value: 'parcial' },
+    { label: 'Falla total', value: 'total' },
+  ];
+  resultadoDemo: ResultadoDemo = 'ok';
+
+  /** Consulta del directorio de agregadas (HU-ENT-029, escenario 15). */
+  readonly consultaOptions = [
+    { label: 'Consulta normal', value: false },
+    { label: 'Consulta con error (falla la primera vez)', value: true },
+  ];
+  errorConsultaDemo = false;
+
+  /** Alerta visible del resultado de aplicar los cambios (falla parcial o total). */
+  alertaResultado: { severity: 'warn' | 'error'; texto: string } | null = null;
 
   /**
    * True cuando el usuario no elige entidad: el campo va bloqueado y el
@@ -96,7 +136,7 @@ export class EntidadesAgregadasComponent {
    * igual: no se toca.
    */
   get entidadFija(): boolean {
-    return this.tipoUsuario === 'L' || this.tipoUsuario === 'A';
+    return this.tipoUsuario !== 'C';
   }
 
   /** True cuando el tipo activo no tiene ninguna entidad que operar. */
@@ -106,7 +146,10 @@ export class EntidadesAgregadasComponent {
 
   /** Entidad que corresponde al tipo activo (`null` = no tiene o la elige él). */
   private get entidadDelTipo(): Entidad | null {
-    return this.tipoUsuario === 'L' ? this.entidadLocalPorDefecto : null;
+    if (this.tipoUsuario === 'A' || this.tipoUsuario === 'C') return null;
+    return this.tipoUsuario === 'L_INACTIVA'
+      ? { ...this.entidadLocalPorDefecto, estado: 'Inactivo' }
+      : this.entidadLocalPorDefecto;
   }
 
   /**
@@ -114,6 +157,8 @@ export class EntidadesAgregadasComponent {
    * una entidad primero": no puede seleccionarla, no tiene ninguna.
    */
   get ayudaCategoria(): string {
+    if (this.alertaEntidad) return 'La entidad no es válida para operar';
+    if (this.entidadSeleccionada && !this.categoriasEntidad.length) return 'La entidad no tiene categorías habilitadas';
     if (this.entidadSeleccionada) return '';
     return this.sinEntidadAsociada
       ? 'Su usuario no tiene una entidad asociada'
@@ -140,6 +185,11 @@ export class EntidadesAgregadasComponent {
     return !!this.selectedEntidad;
   }
 
+  /** Entidad válida para operar: seleccionada, sin alerta y con categorías. */
+  get categoriaHabilitada(): boolean {
+    return this.entidadSeleccionada && !this.alertaEntidad && this.categoriasEntidad.length > 0;
+  }
+
   /** True cuando hay una categoría elegida. */
   get categoriaSeleccionada(): boolean {
     return !!this.selectedCategoria;
@@ -147,7 +197,7 @@ export class EntidadesAgregadasComponent {
 
   /** Filtros obligatorios completos → habilita "Buscar". */
   get filtrosValidos(): boolean {
-    return this.entidadSeleccionada && this.categoriaSeleccionada;
+    return this.categoriaHabilitada && this.categoriaSeleccionada;
   }
 
   /** N.º de filtros con valor (para el resumen del toggle). */
@@ -192,6 +242,7 @@ export class EntidadesAgregadasComponent {
   /** Al editar un filtro, la búsqueda previa deja de ser válida y se vacía la lista. */
   private invalidarBusqueda(): void {
     this.busquedaAplicada = false;
+    this.alertaResultado = null;
     this.entidadesSeleccionadas = [];
   }
 
@@ -260,8 +311,11 @@ export class EntidadesAgregadasComponent {
   onEntidadesSeleccionadas(entidades: Entidad[]): void {
     const antes = new Set(this.entidadesSeleccionadas.map(e => e.codigo));
     const despues = new Set(entidades.map(e => e.codigo));
-    const agregadas = entidades.filter(e => !antes.has(e.codigo)).length;
-    const retiradas = this.entidadesSeleccionadas.filter(e => !despues.has(e.codigo)).length;
+    const altas = entidades.filter(e => !antes.has(e.codigo));
+    const retiros = this.entidadesSeleccionadas.filter(e => !despues.has(e.codigo));
+    const agregadas = altas.length;
+    const retiradas = retiros.length;
+    this.alertaResultado = null;
 
     if (!agregadas && !retiradas) {
       this.messages.add({
@@ -269,6 +323,33 @@ export class EntidadesAgregadasComponent {
         detail: 'No se registraron cambios en las entidades agregadas.', life: 4000,
       });
       return;
+    }
+
+    if (this.resultadoDemo === 'total') {
+      this.alertaResultado = {
+        severity: 'error',
+        texto: 'No se pudieron aplicar los cambios: no se agregó ni se retiró ninguna entidad. Vuelva a intentarlo.',
+      };
+      return;
+    }
+
+    if (this.resultadoDemo === 'parcial') {
+      // Falla una parte: los retiros si los hay; si no, las altas desde la segunda.
+      const fallanRetiros = retiros.length > 0;
+      const altasOk = fallanRetiros ? altas : altas.slice(0, 1);
+      const noAplicadas = fallanRetiros ? retiros : altas.slice(1);
+      if (noAplicadas.length) {
+        this.entidadesSeleccionadas = [...this.entidadesSeleccionadas, ...altasOk];
+        const nombres = noAplicadas.map(e => e.razonSocial).join(', ');
+        const aplicado = altasOk.length
+          ? `Se agregaron ${altasOk.length} entidad${altasOk.length === 1 ? '' : 'es'}.`
+          : 'No se agregaron entidades.';
+        this.alertaResultado = {
+          severity: 'warn',
+          texto: `${aplicado} No se pudieron ${fallanRetiros ? 'retirar' : 'agregar'}: ${nombres}. Vuelva a abrir la gestión para reintentar.`,
+        };
+        return;
+      }
     }
 
     this.entidadesSeleccionadas = [...entidades];

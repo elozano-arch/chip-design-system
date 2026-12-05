@@ -177,3 +177,20 @@
     }
   }
 }
+
+/* Alertas visibles: entidad no válida (escenario 4) y resultado parcial o total */
+.ent-alerta {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.ent-alerta-resultado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  p-message {
+    flex: 1;
+  }
+}
