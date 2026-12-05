@@ -85,7 +85,7 @@
     <!-- ── Resultados ── -->
     <section class="dir-ent__resultados" aria-label="Resultados de la búsqueda">
       @if (errorConsulta) {
-        <div class="dir-ent__error" role="alert">
+        <div class="dir-ent__error">
           <p-message severity="error" styleClass="w-full"
             text="No se pudo consultar las entidades. Los filtros se conservan; intente de nuevo." />
           <p-button label="Reintentar" icon="pi pi-refresh" [outlined]="true" severity="secondary"

@@ -156,7 +156,7 @@
 
     <!-- Escenarios 10 y 15: alerta visible de lo que no se aplicó. -->
     @if (alertaResultado) {
-      <div class="ent-alerta-resultado" role="alert">
+      <div class="ent-alerta-resultado">
         <p-message [severity]="alertaResultado.severity" styleClass="w-full" [text]="alertaResultado.texto" />
         <p-button label="Reintentar" icon="pi pi-refresh" [outlined]="true" severity="secondary"
           (onClick)="abrirDirectorio()" />
