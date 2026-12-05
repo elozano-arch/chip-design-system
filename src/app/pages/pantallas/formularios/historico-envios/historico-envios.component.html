@@ -22,7 +22,7 @@
         [text]="true" severity="secondary" (onClick)="cerrarDetalle()" />
     </div>
 
-    <header class="form-wizard__panel-header">
+    <header class="form-wizard__panel-header hist-detalle__header">
       <h2>{{ d.formulario }}
         <button type="button" class="panel-help"
           pTooltip="Consulta de solo lectura del formulario aceptado: conceptos y sus variables por periodo. Use el paginador de columnas para ver los demás periodos y el buscador para ubicar un concepto."
@@ -30,6 +30,9 @@
           <i class="pi pi-info-circle" aria-hidden="true"></i>
         </button>
       </h2>
+      <!-- Botón estándar de exportación (HU-FOR-006): exporta el formulario enviado (HU-FOR-034). -->
+      <app-boton-descargar ariaLabel="Exportar la información enviada de este formulario en distintos formatos"
+        (formato)="exportarDetalle(d, $event)" />
     </header>
 
     <div class="hist-detalle__meta" role="group" aria-label="Contexto del formulario">

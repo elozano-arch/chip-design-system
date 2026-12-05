@@ -18,6 +18,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 
 import { AppBreadcrumbComponent } from '../../../../components/app-breadcrumb/app-breadcrumb.component';
+import { BotonDescargarComponent, DownloadFormatId } from '../../../../components/boton-descargar/boton-descargar.component';
 import { PERIODOS_FILTRO } from '../../../../services/periodos';
 import {
   DirectorioEntidadesComponent,
@@ -50,6 +51,7 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
   selector: 'app-historico-envios',
   standalone: true,
   imports: [
+    BotonDescargarComponent,
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -499,6 +501,11 @@ export class HistoricoEnviosComponent {
   // ══════════════════════════════════════════════════════════════════════
 
   detalleRow: HistoricoRow | null = null;
+
+  /** Exportar el formulario enviado que se está consultando (HU-FOR-034). */
+  exportarDetalle(row: HistoricoRow, formato: DownloadFormatId): void {
+    this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando "${row.formulario}" de la entrada ${row.idEntrada} en formato ${formato.toUpperCase()}...`, life: 4000 });
+  }
 
   /** Árbol de conceptos/variables del formulario abierto (mock determinístico). */
   arbolDetalle: NodoArbol[] = [];

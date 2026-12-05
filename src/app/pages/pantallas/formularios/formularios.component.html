@@ -224,37 +224,16 @@
              Los tooltips van en el <span>: PrimeNG inhabilita los eventos del
              botón deshabilitado y el motivo no se vería nunca. -->
         <div class="form-wizard__actions-bar" role="toolbar" aria-label="Acciones globales sobre los formularios seleccionados">
-          <span [pTooltip]="exportarTooltip" tooltipPosition="top">
-            <p-button label="Exportar" icon="pi pi-download" severity="success"
-              [disabled]="!canExport"
-              (onClick)="executeAction('exportar')" />
-          </span>
+          <!-- Botón estándar de exportación (HU-FOR-006): CSV, PDF y TXT con su ayuda. -->
+          <app-boton-descargar ariaLabel="Exportar los formularios seleccionados en distintos formatos"
+            [disabled]="!canExport" [disabledReason]="exportarTooltip"
+            (formato)="confirmExport($event)" />
           <span [pTooltip]="validarTooltip" tooltipPosition="top">
             <p-button label="Validar formulario" icon="pi pi-check-circle"
               [disabled]="!canValidate"
               (onClick)="confirmValidation()" />
           </span>
         </div>
-
-        <!-- Sub-sección: Exportar (visible cuando se activa el panel) -->
-        @if (activePanel === 'exportar') {
-          <div class="form-wizard__subsection form-wizard__subsection--panel">
-            <h3 class="form-wizard__subsection-title">
-              <i class="pi pi-download" aria-hidden="true"></i>
-              Exportar formularios
-              <p-button icon="pi pi-times" [text]="true" [rounded]="true" size="small"
-                styleClass="form-wizard__subsection-close"
-                ariaLabel="Cerrar panel de exportación"
-                (onClick)="closePanel()" />
-            </h3>
-            <div class="form-wizard__inline-form">
-              <p-select [options]="exportFormatOptions" [(ngModel)]="selectedExportFormat"
-                appendTo="body" inputId="wiz-export-fmt" />
-              <p-button label="Exportar" icon="pi pi-download" severity="success"
-                (onClick)="confirmExport()" />
-            </div>
-          </div>
-        }
 
         <!-- Sub-sección: Listado de formularios -->
         <div class="form-wizard__subsection">
@@ -435,14 +414,19 @@
          visualización (HU-FOR-002, nota 4): la edición web está pendiente. -->
     @if (detalleAbierto) {
       <section class="form-wizard__panel form-wizard__panel--detalle" aria-label="Información reportada del formulario">
-        <header class="form-wizard__panel-header">
+        <header class="form-wizard__panel-header form-wizard__panel-header--acciones">
           <h2>Ver información · {{ detalleAbierto.nombre }}
             <button type="button" class="panel-help"
-              pTooltip="Información importada del formulario, por concepto y periodo. En esta versión sólo se consulta; para validar o exportar use el menú de la fila en el listado."
+              pTooltip="Información importada del formulario, por concepto y periodo. En esta versión sólo se consulta y se exporta; para validar use el menú de la fila en el listado."
               tooltipPosition="top" aria-label="Ayuda de la sección Ver información">
               <i class="pi pi-info-circle" aria-hidden="true"></i>
             </button>
           </h2>
+          <!-- Botón estándar de exportación (HU-FOR-006) para el formulario abierto (HU-FOR-034). -->
+          @if (hasPermission('exportar')) {
+            <app-boton-descargar ariaLabel="Exportar la información de este formulario en distintos formatos"
+              (formato)="exportarFormularioAbierto($event)" />
+          }
         </header>
         <app-registro-manual [formulario]="detalleAbierto" [soloLectura]="true"
           (volver)="cerrarDetalle()"

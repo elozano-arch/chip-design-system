@@ -52,6 +52,7 @@ import {
 } from './catalogo-proceso';
 
 import { AppBreadcrumbComponent } from '../../../components/app-breadcrumb/app-breadcrumb.component';
+import { BotonDescargarComponent, DownloadFormatId } from '../../../components/boton-descargar/boton-descargar.component';
 import { ProtocoloImportacionComponent } from './protocolo-importacion/protocolo-importacion.component';
 import { RegistroManualComponent } from './registro-manual/registro-manual.component';
 import {
@@ -187,6 +188,7 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
     ProgressSpinnerModule,
     ProgressBarModule,
     AppBreadcrumbComponent,
+    BotonDescargarComponent,
     DirectorioEntidadesComponent,
     ProtocoloImportacionComponent,
     RegistroManualComponent,
@@ -335,6 +337,12 @@ export class FormulariosComponent implements OnDestroy {
     });
     this.cerrarDetalle();
   }
+  /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-034). */
+  exportarFormularioAbierto(formato: DownloadFormatId) {
+    if (!this.detalleAbierto) return;
+    this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando "${this.detalleAbierto.nombre}" en formato ${formato.toUpperCase()}...`, life: 4000 });
+  }
+
   cerrarDetalle() {
     this.detalleAbierto = null;
     // En el wizard de 3 pasos, el listado y el registro manual viven en
@@ -1354,14 +1362,6 @@ export class FormulariosComponent implements OnDestroy {
     this.importFileName = archivo?.name ?? '';
   }
 
-  // ── Exportar ──
-  exportFormatOptions = [
-    { label: 'Excel (.xlsx)', value: 'xlsx' },
-    { label: 'PDF (.pdf)', value: 'pdf' },
-    { label: 'CSV (.csv)', value: 'csv' },
-  ];
-  selectedExportFormat = 'xlsx';
-
   hasPermission(key: string): boolean {
     return this.acciones.find(a => a.key === key)?.enabled ?? false;
   }
@@ -1388,7 +1388,7 @@ export class FormulariosComponent implements OnDestroy {
     }
 
     // Toggle panel contextual
-    if (['importar', 'exportar', 'consultarEnvios', 'validar'].includes(key)) {
+    if (['importar', 'consultarEnvios', 'validar'].includes(key)) {
       this.activePanel = this.activePanel === key ? null : key;
       return;
     }
@@ -1887,9 +1887,13 @@ export class FormulariosComponent implements OnDestroy {
     });
   }
 
-  confirmExport() {
-    this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando ${this.selectedFormularios.length} formulario(s) en formato ${this.selectedExportFormat.toUpperCase()}...` });
-    this.activePanel = null;
+  /** Formato elegido en el botón estándar de exportación (HU-FOR-006). */
+  confirmExport(formato: DownloadFormatId) {
+    if (!this.hasPermission('exportar')) {
+      this.executeAction('exportar');
+      return;
+    }
+    this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando ${this.selectedFormularios.length} formulario(s) en formato ${formato.toUpperCase()}...`, life: 4000 });
   }
 
   /**

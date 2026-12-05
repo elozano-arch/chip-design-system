@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { BotonDescargarComponent } from '../../components/boton-descargar/boton-descargar.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -38,6 +39,7 @@ import { AppBreadcrumbComponent } from '../../components/app-breadcrumb/app-brea
   selector: 'app-ejemplos',
   standalone: true,
   imports: [
+    BotonDescargarComponent,
     CommonModule,
     FormsModule,
     RouterModule,
@@ -374,8 +376,7 @@ export class EjemplosComponent {
 <p-button label="Enviar reporte" icon="pi pi-send" />
 <p-button label="Descargar PDF" icon="pi pi-file-pdf"
   severity="success" />
-<p-button label="Exportar Excel" icon="pi pi-file-excel"
-  severity="secondary" [outlined]="true" />`;
+<app-boton-descargar />`;
 
   codeStepperFlow = `<p-stepper [value]="activeStep" [linear]="false">
   <p-step-list>

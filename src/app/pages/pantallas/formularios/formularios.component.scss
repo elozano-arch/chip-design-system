@@ -371,6 +371,15 @@
   }
 
   &__panel-header {
+    /* Encabezado con acción a la derecha (Ver información · Exportar). */
+    &--acciones {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
     margin-bottom: 20px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--chip-grey-100);

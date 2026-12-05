@@ -348,3 +348,12 @@
 @media (max-width: 768px) {
   :host ::ng-deep .chip-trunc .p-chip-label { max-width: 150px; }
 }
+
+/* Encabezado del detalle con la acción Exportar a la derecha. */
+.hist-detalle__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}

@@ -289,7 +289,7 @@
     <div class="component-row">
       <p-button label="Enviar reporte" icon="pi pi-send" (onClick)="showConfirmDialog = true" />
       <p-button label="Descargar PDF" icon="pi pi-file-pdf" severity="success" />
-      <p-button label="Exportar Excel" icon="pi pi-file-excel" severity="secondary" [outlined]="true" />
+      <app-boton-descargar />
     </div>
 
     <app-code-block [code]="codeContextAlerts" language="markup" />

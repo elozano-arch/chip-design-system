@@ -1,25 +1,36 @@
 <!-- Verde sólido: es el color de la familia F6 (descarga / exportación) y lo
-     usan todos los disparadores de descarga del DS, no sólo este. -->
-<p-button severity="success" [size]="size"
-  styleClass="dl-trigger"
-  [ariaLabel]="ariaLabel"
-  (onClick)="dlMenu.toggle($event)">
-  <ng-template #content>
-    <i class="pi pi-download" aria-hidden="true"></i>
-    <span>{{ label }}</span>
-    <i class="pi pi-chevron-down dl-trigger__chevron" aria-hidden="true"></i>
-  </ng-template>
-</p-button>
+     usan todos los disparadores de descarga del DS, no sólo este.
+     El tooltip del motivo va en el <span>: PrimeNG inhabilita los eventos del
+     botón deshabilitado y el motivo no se vería nunca. -->
+<span [pTooltip]="disabled ? disabledReason : ''" tooltipPosition="top">
+  <p-button severity="success" [size]="size"
+    styleClass="dl-trigger"
+    [ariaLabel]="ariaLabel"
+    [disabled]="disabled"
+    (onClick)="dlMenu.toggle($event)">
+    <ng-template #content>
+      <i class="pi pi-download" aria-hidden="true"></i>
+      <span>{{ label }}</span>
+      <i class="pi pi-chevron-down dl-trigger__chevron" aria-hidden="true"></i>
+    </ng-template>
+  </p-button>
+</span>
 
 <p-menu #dlMenu [model]="items" [popup]="true" appendTo="body"
   styleClass="dl-menu">
   <ng-template #item let-item>
     <button type="button" class="dl-item" (click)="item.command()">
       <i [class]="item.icon" class="dl-item__icon" aria-hidden="true"></i>
-      <span class="dl-item__label">{{ item.label }}</span>
+      <span class="dl-item__text">
+        <span class="dl-item__label">{{ item.data?.nombre }}</span>
+        <span class="dl-item__resumen">{{ item.data?.resumen }}</span>
+      </span>
+      <!-- autoHide=false: la ayuda sigue visible mientras el puntero está
+           sobre ella; Esc la descarta (WCAG 2.1, 1.4.13). -->
       <i class="pi pi-info-circle dl-item__info"
         [pTooltip]="item.data?.info"
         tooltipPosition="left"
+        [autoHide]="false"
         aria-hidden="true"></i>
     </button>
   </ng-template>
