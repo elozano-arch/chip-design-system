@@ -22,6 +22,22 @@
         [text]="true" severity="secondary" (onClick)="cerrarDetalle()" />
     </div>
 
+    <!-- Demostración de la exportación del formulario enviado (HU-FOR-037):
+         duración y resultado (HU-FOR-006), en la vista donde se exporta. -->
+    <div class="form-wizard__demo-switch form-wizard__demo-switch--doble"
+      role="group" aria-label="Simulación de la exportación">
+      <span class="form-wizard__demo-title">
+        <i class="pi pi-flag" aria-hidden="true"></i>
+        Demostración <span class="form-wizard__demo-tag">simulación</span>
+      </span>
+      <div class="form-wizard__demo-field">
+        <label for="hist-demo-exportacion">Exportación</label>
+        <p-select inputId="hist-demo-exportacion" [options]="exportacion.escenariosDemo"
+          [ngModel]="exportacion.escenarioDemo()" (ngModelChange)="exportacion.escenarioDemo.set($event)"
+          appendTo="body" styleClass="form-wizard__demo-select" />
+      </div>
+    </div>
+
     <header class="form-wizard__panel-header hist-detalle__header">
       <h2>{{ d.formulario }}
         <button type="button" class="panel-help"
@@ -30,7 +46,7 @@
           <i class="pi pi-info-circle" aria-hidden="true"></i>
         </button>
       </h2>
-      <!-- Botón estándar de exportación (HU-FOR-006): exporta el formulario enviado (HU-FOR-034). -->
+      <!-- Botón estándar de exportación (HU-FOR-006): exporta el formulario enviado (HU-FOR-037). -->
       <app-boton-descargar ariaLabel="Exportar la información enviada de este formulario en distintos formatos"
         (formato)="exportarDetalle(d, $event)" />
     </header>
@@ -91,9 +107,9 @@
         <div class="chip-filters__body" id="hist-filters-body">
 
           <!-- Demostración (mock): tipo de usuario (dispara los 2 eventos de
-               resolución de entidad: Local carga automática, A/C/E directorio)
-               y duración y resultado de la exportación (HU-FOR-006). Mismo
-               formato que la demostración del paso Envíos de Gestión. -->
+               resolución de entidad: Local carga automática, A/C/E directorio).
+               Mismo formato que la demostración del paso Envíos de Gestión. La
+               de la exportación va en el detalle, donde se exporta. -->
           <div class="form-wizard__demo-switch form-wizard__demo-switch--doble"
             role="group" aria-label="Simulación de escenarios">
             <span class="form-wizard__demo-title">
@@ -104,12 +120,6 @@
               <label for="hist-tipo-usuario">Tipo de usuario</label>
               <p-select inputId="hist-tipo-usuario" [options]="tiposUsuarioOptions"
                 [(ngModel)]="tipoUsuario" (onChange)="onTipoUsuarioChange()"
-                appendTo="body" styleClass="form-wizard__demo-select" />
-            </div>
-            <div class="form-wizard__demo-field">
-              <label for="hist-demo-exportacion">Exportación</label>
-              <p-select inputId="hist-demo-exportacion" [options]="exportacion.escenariosDemo"
-                [ngModel]="exportacion.escenarioDemo()" (ngModelChange)="exportacion.escenarioDemo.set($event)"
                 appendTo="body" styleClass="form-wizard__demo-select" />
             </div>
           </div>
