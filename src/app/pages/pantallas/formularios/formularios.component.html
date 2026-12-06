@@ -509,6 +509,7 @@
               <label for="demo-resultado-carga">Resultado de la carga</label>
               <p-select inputId="demo-resultado-carga" [options]="demoResultadoOpciones"
                 [group]="true" [(ngModel)]="demoResultadoCarga" [disabled]="!puedeEnviarAdjunto"
+                (onChange)="onDemoResultadoChange()"
                 appendTo="body" styleClass="form-wizard__demo-select" />
             </div>
             @if (!puedeEnviarAdjunto) {

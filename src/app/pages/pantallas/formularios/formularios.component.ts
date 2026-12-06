@@ -1617,6 +1617,27 @@ export class FormulariosComponent implements OnDestroy {
     this.resetAdjuntoDialog();
     this.adjuntoConcurrencia = false;
     this.showAdjuntoDialog = true;
+    if (this.demoSimulaArchivo) this.procesarArchivoAdjunto(this.archivoDemoAdjunto());
+  }
+
+  /**
+   * Demostración: con un resultado distinto de "Exitoso" el diálogo se abre
+   * con un archivo simulado ya elegido, para ver la alerta sin buscar un
+   * archivo real. Las alertas de elección salen de inmediato; las del
+   * servidor, al enviar. "Exitoso" conserva el selector real.
+   */
+  private get demoSimulaArchivo(): boolean {
+    return this.demoResultadoCarga !== 'exitoso';
+  }
+
+  /** Cambio del resultado simulado: abre el diálogo para verlo de una vez. */
+  onDemoResultadoChange(): void {
+    if (this.demoSimulaArchivo && this.puedeEnviarAdjunto && !this.showAdjuntoDialog) this.abrirAdjuntoDialog();
+  }
+
+  /** PDF simulado de 2 MB (el contenido no importa en la demostración). */
+  private archivoDemoAdjunto(): File {
+    return new File([new Uint8Array(2 * 1024 * 1024)], 'soporte-envio.pdf', { type: 'application/pdf' });
   }
 
   /**
@@ -1651,8 +1672,13 @@ export class FormulariosComponent implements OnDestroy {
   seleccionarArchivoAdjunto(event: Event) {
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.[0];
-    this.resetAdjuntoDialog();
     if (!archivo) return;
+    if (!this.procesarArchivoAdjunto(archivo)) input.value = '';
+  }
+
+  /** Aplica las verificaciones al archivo elegido; false si lo rechaza. */
+  private procesarArchivoAdjunto(archivo: File): boolean {
+    this.resetAdjuntoDialog();
 
     // Demostración: simula el archivo inválido sin tener que buscar uno real.
     const base = archivo.name.replace(/\.[^.]+$/, '');
@@ -1662,28 +1688,26 @@ export class FormulariosComponent implements OnDestroy {
     if (!nombre.toLowerCase().endsWith(this.EXTENSION_ADJUNTO)) {
       this.adjuntoFileError =
         `"${nombre}" no es un archivo PDF. El adjunto solo admite documentos .pdf.`;
-      input.value = '';
-      return;
+      return false;
     }
 
     if (archivo.size === 0 || this.demoResultadoCarga === 'vacio') {
       this.adjuntoFileError =
         `"${archivo.name}" está vacío (0 KB). Seleccione un documento PDF con contenido.`;
-      input.value = '';
-      return;
+      return false;
     }
 
     if (mb > this.MAX_ADJUNTO_MB) {
       this.adjuntoFileError =
         `"${archivo.name}" pesa ${this.formatearMb(mb)} y el máximo permitido es `
         + `${this.MAX_ADJUNTO_MB} MB. Reduzca el tamaño del documento e intente nuevamente.`;
-      input.value = '';
-      return;
+      return false;
     }
 
     this.adjuntoFile = archivo;
     this.adjuntoFileName = archivo.name;
     this.adjuntoFileSize = this.formatearMb(mb);
+    return true;
   }
 
   /** Tamaño en MB con un decimal y coma decimal (es-CO). */
