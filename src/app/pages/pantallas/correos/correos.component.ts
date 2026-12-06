@@ -328,7 +328,7 @@ export class CorreosComponent {
       key: 'envio-finalizado-adjunto',
       nombre: 'Categoría enviada: siguiente paso, adjunto',
       asunto: 'Categoría enviada - {{categoria}} - CHIP',
-      descripcion: 'El envío de la categoría finalizó (4-S). Si la categoría y el periodo admiten adjunto, el correo indica que el siguiente paso es enviarlo y advierte que iniciar un trabajo nuevo antes deja el envío sin adjunto. Propuesta para HU-FOR-019; el texto de la notificación del resultado del envío se define en HU-FOR-031.',
+      descripcion: 'El envío de la categoría finalizó (4-S). Si la categoría y el periodo admiten adjunto, el correo indica que el siguiente paso es enviarlo y advierte que iniciar un trabajo nuevo antes deja el envío sin adjunto. Propuesta para HU-FOR-019; el texto de la notificación del resultado del envío se define en HU-FOR-036.',
       archivo: 'assets/correos/envio-finalizado-adjunto.html',
       variables: [
         { name: '{{nombre_usuario}}', descripcion: 'Nombre completo del usuario' },
