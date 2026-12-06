@@ -2,11 +2,11 @@
      usan todos los disparadores de descarga del DS, no sólo este.
      El tooltip del motivo va en el <span>: PrimeNG inhabilita los eventos del
      botón deshabilitado y el motivo no se vería nunca. -->
-<span [pTooltip]="disabled ? disabledReason : ''" tooltipPosition="top">
+<span [pTooltip]="inactivo ? motivoInactivo : ''" tooltipPosition="top">
   <p-button severity="success" [size]="size"
     styleClass="dl-trigger"
     [ariaLabel]="ariaLabel"
-    [disabled]="disabled"
+    [disabled]="inactivo"
     (onClick)="dlMenu.toggle($event)">
     <ng-template #content>
       <i class="pi pi-download" aria-hidden="true"></i>

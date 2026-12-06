@@ -1,0 +1,31 @@
+/* Panel centrado sobre la máscara de PrimeNG; mismo tratamiento que la
+   capa de carga del listado de formularios (spinner con texto). */
+.capa-exportacion__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 360px;
+  padding: 24px 32px;
+  background: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  text-align: center;
+
+  p {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--chip-grey-800);
+  }
+}
+
+/* PrimeNG mueve la máscara al <body> (bloqueo de toda la vista): fuera del
+   encapsulado del componente, por eso ::ng-deep con la clase propia. */
+::ng-deep .capa-exportacion.p-blockui-mask,
+::ng-deep .p-blockui-mask.capa-exportacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

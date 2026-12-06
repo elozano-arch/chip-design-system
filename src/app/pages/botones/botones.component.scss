@@ -558,3 +558,9 @@
   background: #F5F5F5;
   border-radius: 8px;
 }
+
+/* F6: botón real con el selector de demostración de la exportación al lado. */
+.btn-family__examples--exportacion {
+  align-items: flex-end;
+  margin-top: 12px;
+}

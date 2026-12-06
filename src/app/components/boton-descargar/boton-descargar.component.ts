@@ -1,8 +1,9 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { TooltipModule } from 'primeng/tooltip';
 import { MenuItem } from 'primeng/api';
+import { ExportacionService } from '../../services/exportacion.service';
 
 /** Formatos del botón estándar de exportación (HU-FOR-006). */
 export type DownloadFormatId = 'csv' | 'txt';
@@ -48,6 +49,16 @@ export class BotonDescargarComponent {
   @Input() disabled = false;
   /** Motivo de la inactividad, en el tooltip del botón. */
   @Input() disabledReason = 'No hay información para exportar';
+
+  /**
+   * Con una exportación en curso el botón no admite otra solicitud
+   * (HU-FOR-006), en cualquier punto: el estado es común a toda la aplicación.
+   */
+  private readonly exportacion = inject(ExportacionService);
+  get inactivo(): boolean { return this.disabled || this.exportacion.enCurso(); }
+  get motivoInactivo(): string {
+    return this.exportacion.enCurso() ? 'Hay una exportación en curso' : this.disabledReason;
+  }
 
   /** Formato elegido en el menú. */
   @Output() formato = new EventEmitter<DownloadFormatId>();

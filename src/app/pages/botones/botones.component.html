@@ -263,6 +263,16 @@
       <p-button icon="pi pi-download" [rounded]="true" [text]="true" severity="secondary" pTooltip="Descargar archivo" aria-label="Descargar archivo" />
     </div>
 
+    <!-- Comportamiento de la exportación (HU-FOR-006): capa de carga desde los
+         2 s, una sola exportación a la vez y mensaje final. El mensaje de cada
+         punto lo define su HU; aquí va el general. -->
+    <div class="btn-family__examples btn-family__examples--exportacion">
+      <app-boton-descargar ariaLabel="Probar la exportación en distintos formatos"
+        (formato)="probarExportacion($event)" />
+      <app-demo-exportacion />
+    </div>
+    <app-capa-exportacion />
+
     <div class="btn-family__detail">
       <dl class="spec-list">
         <dt>Severity</dt><dd><code>success</code> · icon-only en tabla · la del contexto si la descarga es de un caso con color propio (p. ej. deficiencias en <code>danger</code>)</dd>

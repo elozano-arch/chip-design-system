@@ -1,0 +1,13 @@
+<!-- Región de estado permanente: el lector anuncia el texto cuando aparece la capa. -->
+<div class="sr-only" role="status" aria-live="polite">
+  @if (exportacion.capaVisible()) { {{ mensaje() }} }
+</div>
+
+<p-blockUI [blocked]="exportacion.capaVisible()" styleClass="capa-exportacion">
+  @if (exportacion.capaVisible()) {
+    <div class="capa-exportacion__panel" aria-hidden="true">
+      <p-progressSpinner strokeWidth="4" [style]="{ width: '40px', height: '40px' }" />
+      <p>{{ mensaje() }}</p>
+    </div>
+  }
+</p-blockUI>
