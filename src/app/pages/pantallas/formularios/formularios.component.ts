@@ -50,6 +50,7 @@ import {
   AccionFormulario,
   accionesDe,
   admiteAccion,
+  tieneInformacion,
 } from './catalogo-proceso';
 
 import { AppBreadcrumbComponent } from '../../../components/app-breadcrumb/app-breadcrumb.component';
@@ -345,8 +346,15 @@ export class FormulariosComponent implements OnDestroy {
     this.cerrarDetalle();
   }
   /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-034). */
+  /** El formulario abierto en Ver información tiene información almacenada (HU-FOR-034, escenario 7). */
+  get detalleTieneInformacion(): boolean {
+    return !!this.detalleAbierto && tieneInformacion(this.detalleAbierto.etapa, this.detalleAbierto.estado);
+  }
+
+  readonly motivoSinInformacion = 'El formulario no tiene información almacenada para exportar';
+
   exportarFormularioAbierto(formato: DownloadFormatId) {
-    if (!this.detalleAbierto) return;
+    if (!this.detalleAbierto || !this.detalleTieneInformacion) return;
     void this.exportarFormularios([this.detalleAbierto], formato);
   }
 

@@ -452,9 +452,18 @@
           <!-- Botón estándar de exportación (HU-FOR-006) para el formulario abierto (HU-FOR-034). -->
           @if (hasPermission('exportarInformacion')) {
             <app-boton-descargar ariaLabel="Exportar la información de este formulario en distintos formatos"
+              [disabled]="!detalleTieneInformacion" [disabledReason]="motivoSinInformacion"
               (formato)="exportarFormularioAbierto($event)" />
           }
         </header>
+        <!-- HU-FOR-034, escenario 7: sin información almacenada no hay qué
+             exportar. El motivo va visible (el tooltip no lo alcanzan teclado
+             ni tacto); con el primer valor almacenado Exportar se habilita. -->
+        @if (hasPermission('exportarInformacion') && !detalleTieneInformacion) {
+          <p class="form-accion-hint" aria-live="polite">
+            <i class="pi pi-info-circle" aria-hidden="true"></i> {{ motivoSinInformacion }}
+          </p>
+        }
         <app-registro-manual [formulario]="detalleAbierto" [soloLectura]="true"
           (volver)="cerrarDetalle()"
           (validar)="validarFormularioActual()" />
