@@ -12,6 +12,7 @@ import { DialogModule } from 'primeng/dialog';
 import { TagModule } from 'primeng/tag';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
+import { MessageModule } from 'primeng/message';
 
 import { Entidad } from '../directorio-entidades/directorio-entidades.component';
 
@@ -36,7 +37,7 @@ export type { Entidad };
     CommonModule, FormsModule,
     ButtonModule, InputTextModule, IconFieldModule, InputIconModule,
     SelectModule, TableModule, DialogModule, TagModule, CheckboxModule,
-    TooltipModule,
+    TooltipModule, MessageModule,
   ],
   templateUrl: './directorio-entidades-multiple.component.html',
   styleUrl: './directorio-entidades-multiple.component.scss',
@@ -51,6 +52,23 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
 
   /** Entidades ya seleccionadas — se reflejan marcadas al abrir el modal. */
   @Input() seleccionadas: Entidad[] = [];
+
+  /**
+   * Contexto del invocador (p. ej. entidad|categoría). Si cambia, el modal
+   * vuelve a abrirse sin filtros ni resultados; si no, conserva la consulta.
+   */
+  @Input() contexto = '';
+
+  /**
+   * Demostración del error de consulta (HU-ENT-029, escenario 15): la primera
+   * consulta falla y el reintento responde. Conserva los filtros.
+   */
+  @Input() simularErrorConsulta = false;
+  private yaFallo = false;
+  errorConsulta = false;
+
+  /** Códigos que no se listan (p. ej. la propia entidad agregadora). */
+  @Input() excluirCodigos: string[] = [];
 
   /** Muestra/oculta el filtro de Estado del modal. */
   @Input() showEstadoFilter = true;
@@ -104,6 +122,13 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   ];
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['simularErrorConsulta']) {
+      this.yaFallo = false;
+      this.errorConsulta = false;
+    }
+    if (changes['contexto'] && !changes['contexto'].firstChange) {
+      this.limpiar();
+    }
     // Al abrir el modal, sincroniza la selección interna con lo que el padre
     // tiene guardado (refleja también las entidades que el padre haya quitado).
     if (changes['visible'] && this.visible) {
@@ -112,8 +137,14 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   }
 
   // Opciones de departamento/municipio derivadas del listado
-  get departamentoOptions() {
+  /** Listado base: el recibido o el mock, sin los códigos excluidos. */
+  private get base(): Entidad[] {
     const data = this.entidades ?? this.entidadesMock;
+    return data.filter(e => !this.excluirCodigos.includes(e.codigo));
+  }
+
+  get departamentoOptions() {
+    const data = this.base;
     const set = new Set(data.map(e => e.departamento));
     return [
       { label: 'Todos', value: '' },
@@ -122,7 +153,7 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   }
 
   get municipioOptions() {
-    const data = this.entidades ?? this.entidadesMock;
+    const data = this.base;
     const filtrados = this.fDepartamento
       ? data.filter(e => e.departamento === this.fDepartamento)
       : data;
@@ -145,7 +176,15 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
   }
 
   consultar() {
-    const data = this.entidades ?? this.entidadesMock;
+    if (this.simularErrorConsulta && !this.yaFallo) {
+      this.yaFallo = true;
+      this.errorConsulta = true;
+      this.resultados = [];
+      this.busquedaRealizada = false;
+      return;
+    }
+    this.errorConsulta = false;
+    const data = this.base;
     const qc = this.fCodigo.trim().toLowerCase();
     const qn = this.fNit.trim().toLowerCase();
     const qr = this.fRazonSocial.trim().toLowerCase();
@@ -174,6 +213,16 @@ export class DirectorioEntidadesMultipleComponent implements OnChanges {
     this.resultados = [];
     this.busquedaRealizada = false;
     this.filtrosColapsados = false;
+  }
+
+  /** Marcadas que no estaban en [seleccionadas]: se agregarán al aceptar (visibles o no). */
+  get porAgregar(): number {
+    return this.seleccion.filter(e => !this.seleccionadas.some(s => s.codigo === e.codigo)).length;
+  }
+
+  /** De [seleccionadas] desmarcadas: se retirarán al aceptar (visibles o no). */
+  get porRetirar(): number {
+    return this.seleccionadas.filter(s => !this.seleccion.some(e => e.codigo === s.codigo)).length;
   }
 
   /** True si la entidad está en la selección actual. */

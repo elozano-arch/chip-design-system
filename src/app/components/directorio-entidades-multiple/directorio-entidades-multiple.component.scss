@@ -235,3 +235,15 @@
     align-items: center;
   }
 }
+
+/* Error de consulta con reintento (HU-ENT-029, escenario 15) */
+.dir-ent__error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  p-message {
+    flex: 1;
+  }
+}

@@ -836,7 +836,9 @@
     color: var(--chip-grey-600);
   }
 
-  &:last-of-type { flex: 1 1 360px; }
+  /* El caso y el resultado describen escenarios largos: crecen y se reparten
+     el ancho para que el texto no se corte. */
+  & ~ & { flex: 1 1 300px; }
 
   /* Sin esto el p-select se queda con su ancho de contenido y las dos listas
      quedan de tamaños distintos. */
@@ -1453,4 +1455,66 @@
 }
 @include bp.down('md') {
   :host ::ng-deep .chip-trunc .p-chip-label { max-width: 150px; }
+}
+
+/* --- Motivo del bloqueo de "Enviar adjunto" (HU-FOR-019) --- */
+.form-adjunto-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--chip-grey-600);
+
+  > i { font-size: 12px; }
+}
+
+/* --- Confirmación de reemplazo del adjunto --- */
+.form-adjunto-confirmacion {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--chip-bg-corn-silk);
+  border-radius: var(--radius-lg);
+
+  > i {
+    font-size: 20px;
+    color: var(--chip-warning-700);
+    margin-top: 2px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--chip-grey-700);
+  }
+}
+
+/* --- Demostración: correos del envío y del adjunto --- */
+.form-wizard__demo-correos {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Por qué un control de la demostración no aplica en el caso actual. */
+.form-wizard__demo-nota {
+  flex: 1 1 100%;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--chip-grey-700);
+}
+
+.form-correo-preview {
+  width: 100%;
+  height: 70vh;
+  border: 1px solid var(--chip-grey-200);
+  border-radius: var(--radius-lg);
 }

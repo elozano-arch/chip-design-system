@@ -144,14 +144,6 @@
   }
 }
 
-/* Tabla */
-.ent-table {
-  &__actions-col {
-    width: 92px;
-    text-align: center;
-  }
-}
-
 /* Estado vacío */
 .ent-empty {
   text-align: center;
@@ -170,47 +162,6 @@
   }
 }
 
-/* Alerta de confirmación al quitar de la lista */
-.ent-dialog-confirm {
-  text-align: center;
-  padding: 8px 0;
-
-  &__icon {
-    font-size: 40px;
-    color: var(--chip-warning);
-    margin-bottom: 16px;
-    display: block;
-  }
-
-  p {
-    font-size: 15px;
-    color: var(--chip-grey-700, #424242);
-    line-height: 1.6;
-    margin: 0 0 12px;
-  }
-
-  &__hint {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    text-align: left;
-    padding: 10px 14px;
-    background: var(--chip-bg-solitude, #EBF0FA);
-    border-left: 3px solid var(--chip-cobalt-700, #0943B5);
-    border-radius: var(--radius-sm, 6px);
-    font-size: 13px !important;
-    color: var(--chip-grey-700, #424242) !important;
-    margin: 12px 0 0 !important;
-
-    i {
-      font-size: 16px;
-      color: var(--chip-cobalt-700, #0943B5);
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
-  }
-}
-
 @media (max-width: 768px) {
   .ent-step {
     padding: 16px;
@@ -224,5 +175,22 @@
       margin-left: 0;
       flex-wrap: wrap;
     }
+  }
+}
+
+/* Alertas visibles: entidad no válida (escenario 4) y resultado parcial o total */
+.ent-alerta {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.ent-alerta-resultado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  p-message {
+    flex: 1;
   }
 }

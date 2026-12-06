@@ -1,4 +1,5 @@
-import { Component, ViewChild, OnDestroy } from '@angular/core';
+import { Component, HostListener, ViewChild, OnDestroy, inject } from '@angular/core';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -359,11 +360,12 @@ export class FormulariosComponent implements OnDestroy {
   //   • rechazado → marca un formulario como "Rechazado por Deficiencia" (su motivo
   //                 se consulta en el listado, Sección 2 → "Ver motivo") y la
   //                 Sección 3 muestra el envío rechazado.
-  //   • aceptado  → todos los formularios pasan a "Enviado" (aceptado por la CGN).
-  //   • enProceso → todos "Enviado", en validación central.
-  // El resultado en el banner solo aparece TRAS enviar (ver `resultadoEnvio`).
+  //   • aceptado  → todos los formularios pasan a Envío / Enviado (4-S).
+  //   • enProceso → todos quedan en Validación central / En validación (3-V).
+  // La barra de envío lo refleja desde el estado de los formularios
+  // (ver `estadoCategoria`).
   // ──────────────────────────────────────────────────────────────────────
-  respuestaCentral: RespuestaCentral = 'rechazado';
+  respuestaCentral: RespuestaCentral = 'aceptado';
 
   /** True una vez que se pulsó "Enviar Categoría" (para mostrar el resultado). */
   categoriaEnviada = false;
@@ -373,42 +375,6 @@ export class FormulariosComponent implements OnDestroy {
     { label: 'Aceptado', value: 'aceptado' },
     { label: 'Rechazado por deficiencia', value: 'rechazado' },
   ];
-
-  /**
-   * Resultado del envío a mostrar en el banner. Solo tras "Enviar Categoría"
-   * (`categoriaEnviada`); antes de enviar devuelve null (banner de preparación).
-   */
-  get resultadoEnvio(): { clase: string; icon: string; titulo: string; detalle: string } | null {
-    return this.categoriaEnviada ? this.respuestaCentralInfo : null;
-  }
-
-  /**
-   * Presentación del resultado de validación central para el banner del Paso 3.
-   */
-  get respuestaCentralInfo(): { clase: string; icon: string; titulo: string; detalle: string } | null {
-    switch (this.respuestaCentral) {
-      case 'enProceso':
-        return {
-          clase: 'form-send-bar--proceso', icon: 'pi-hourglass',
-          titulo: 'Envío en proceso de validación central',
-          detalle: 'El resultado llegará en Consultar envíos.',
-        };
-      case 'aceptado':
-        return {
-          clase: 'form-send-bar--aceptado', icon: 'pi-check-circle',
-          titulo: 'Categoría aceptada por validación central',
-          detalle: 'No se requieren correcciones.',
-        };
-      case 'rechazado':
-        return {
-          clase: 'form-send-bar--rechazado', icon: 'pi-times-circle',
-          titulo: 'Envío rechazado por deficiencia',
-          detalle: 'Revise los formularios rechazados en el listado y corrija el motivo.',
-        };
-      default:
-        return null;
-    }
-  }
 
   // ──────────────────────────────────────────────────────────────────────
   // Sub-vista "Generar protocolo de importación" — pertenece al Paso 2.
@@ -820,21 +786,50 @@ export class FormulariosComponent implements OnDestroy {
   // En producción nada de esto existe: el caso lo determina el backend.
 
   /** Acción simulada en el paso Envíos (el control de envío tiene la suya). */
-  private demoAccionEnvio: 'entidades' | 'envio' = 'entidades';
+  private demoAccionEnvio: 'entidades' | 'envio' | 'adjunto' = 'entidades';
 
   /** Acción activa del panel de demostración. */
-  get demoAccion(): 'importar' | 'entidades' | 'envio' {
+  get demoAccion(): 'importar' | 'entidades' | 'envio' | 'adjunto' {
     return this.demoAccionEnvio;
   }
-  set demoAccion(valor: 'importar' | 'entidades' | 'envio') {
-    if (valor === 'entidades' || valor === 'envio') this.demoAccionEnvio = valor;
+  set demoAccion(valor: 'importar' | 'entidades' | 'envio' | 'adjunto') {
+    if (valor !== 'importar') this.demoAccionEnvio = valor;
   }
 
   /** Acciones simulables desde el paso Envíos: las que deciden el envío. */
   readonly demoAccionOptions = [
     { label: 'Entidades agregadas', value: 'entidades' },
     { label: 'Enviar categoría', value: 'envio' },
+    { label: 'Enviar adjunto', value: 'adjunto' },
   ];
+
+  /**
+   * Flujo completo (sólo demostración, sección 2): deja todos los formularios
+   * en 2-A y el envío aceptado, para recorrer envío → adjunto → reimportación
+   * → reenvío sin corregir uno por uno los formularios con deficiencias.
+   */
+  aplicarDemoFlujo(): void {
+    this._formulariosBase = this._formulariosBase.map(f => ({
+      ...f, etapa: 2 as EtapaId, estado: 'A' as EstadoId,
+    }));
+    this.selectedFormularios = [];
+    this.categoriaEnviada = false;
+    this.respuestaCentral = 'aceptado';
+    this.trabajoEnCurso = false;
+    this.adjuntoActual = null;
+    this.adjuntoConfigurado = true;
+    this.permisoAdjunto = true;
+    // Sin situación elegida: así cualquiera de la lista vuelve a aplicarse
+    // (el p-select no avisa si se elige el valor que ya tiene).
+    this.demoAdjunto = null;
+    this.demoResultadoCarga = 'exitoso';
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Demostración',
+      detail: 'Todos los formularios quedaron validados. Ya puede enviar la categoría.',
+      life: 4000,
+    });
+  }
 
   /** Casos de la acción activa. Devuelve el array existente, no una copia:
       recrearlo en cada ciclo obligaría al p-select a repintar su lista. */
@@ -842,19 +837,21 @@ export class FormulariosComponent implements OnDestroy {
     switch (this.demoAccion) {
       case 'entidades': return this.modoEntidadesOptions;
       case 'importar': return this.escenarioImportOptions;
+      case 'adjunto': return this.demoAdjuntoOptions;
       default: return this.respuestaCentralOptions;
     }
   }
 
   /** El caso activo se lee y se escribe sobre el estado real de cada acción. */
-  get demoCaso(): string {
+  get demoCaso(): string | null {
     switch (this.demoAccion) {
       case 'entidades': return this.demoModoEntidades;
       case 'importar': return this.escenarioImport;
+      case 'adjunto': return this.demoAdjunto;
       default: return this.respuestaCentral;
     }
   }
-  set demoCaso(valor: string) {
+  set demoCaso(valor: string | null) {
     switch (this.demoAccion) {
       case 'entidades':
         this.demoModoEntidades = valor as typeof this.demoModoEntidades;
@@ -864,6 +861,10 @@ export class FormulariosComponent implements OnDestroy {
         // El escenario cambia el contexto simulado: el diálogo de importación
         // descarta lo diligenciado, igual que cuando el switch vivía dentro.
         this.onEscenarioImportChange();
+        break;
+      case 'adjunto':
+        this.demoAdjunto = valor as typeof this.demoAdjunto;
+        this.onDemoAdjuntoChange();
         break;
       default:
         this.respuestaCentral = valor as typeof this.respuestaCentral;
@@ -1413,51 +1414,259 @@ export class FormulariosComponent implements OnDestroy {
     }
   }
 
-  // ── Enviar adjunto ────────────────────────────────────────────────────────
-  // El adjunto es el soporte del envío (memorando, certificación, acta), así
-  // que sólo tiene sentido cuando hay envío al que respaldar: la categoría debe
-  // haberse enviado y no venir rechazada. Con la categoría rechazada lo que
-  // toca es corregir y reenviar, no adjuntar soportes de un envío que no cerró.
+  // ── Enviar adjunto (HU-FOR-019 v2) ────────────────────────────────────────
+  // El adjunto es el soporte del último envío del contexto. Ciclo:
+  //  • Se habilita cuando el último envío finalizó y no hay trabajo en curso.
+  //  • Se puede enviar N veces: cada archivo reemplaza al anterior, con
+  //    confirmación.
+  //  • Aceptar la justificación de reenvío (reimportar o editar) inicia un
+  //    trabajo en curso: el adjunto se bloquea y deja de mostrarse hasta que
+  //    ese trabajo se envíe. Al enviarlo, el ciclo arranca de cero con el envío
+  //    nuevo; el adjunto anterior no se traslada (se consulta en el histórico).
+  //  • Si la categoría y el periodo no tienen adjunto habilitado, la opción no
+  //    se muestra. Si lo tienen pero no se cumplen las condiciones, se muestra
+  //    inactiva con el motivo en texto visible.
 
   /** Única extensión admitida por el adjunto. */
   private readonly EXTENSION_ADJUNTO = '.pdf';
   /** Tamaño máximo del adjunto, en MB. */
-  private readonly MAX_ADJUNTO_MB = 10;
+  readonly MAX_ADJUNTO_MB = 20;
+
+  /** Nombre configurado para el adjunto de la categoría (demo). */
+  private readonly NOMBRE_ADJUNTO_CATEGORIA = 'Soporte del envío de la categoría';
+
+  /**
+   * Situación de partida del adjunto (demo). Cada una deja la pantalla en un
+   * estado real —listado, barra de envío y botón— y desde ahí el flujo sigue
+   * con las acciones reales: si se envía la categoría, el adjunto se habilita.
+   */
+  demoAdjunto: 'sinEnvio' | 'sinAdjunto' | 'conAdjunto' | 'enCurso'
+    | 'noHabilitado' | 'sinPermiso' | null = null;
+
+  readonly demoAdjuntoOptions = [
+    { label: 'Categoría sin enviar', value: 'sinEnvio' },
+    { label: 'Categoría enviada sin adjunto', value: 'sinAdjunto' },
+    { label: 'Categoría enviada con adjunto', value: 'conAdjunto' },
+    { label: 'Reimportación aceptada después del envío', value: 'enCurso' },
+    { label: 'Periodo sin adjunto habilitado', value: 'noHabilitado' },
+    { label: 'Usuario sin permiso de adjunto', value: 'sinPermiso' },
+  ];
+
+  /**
+   * Resultado simulado de la carga en el servidor. Las verificaciones de PDF
+   * real, contenido ejecutable y cifrado las hace el servidor; la de tamaño se
+   * repite aquí para verla sin un archivo de más de 20 MB.
+   */
+  demoResultadoCarga: 'exitoso' | 'lento' | 'formato' | 'tamano' | 'vacio' | 'noPermitido' | 'condiciones'
+    | 'errorTecnico' | 'concurrencia' = 'exitoso';
+
+  /**
+   * Agrupado por el momento en que salta la alerta: formato y tamaño los
+   * avisa el navegador al elegir el archivo (el explorador filtra .pdf, pero
+   * el usuario puede cambiar el filtro a "Todos los archivos"); el resto, el
+   * servidor al enviar.
+   */
+  readonly demoResultadoCargaOptions = [
+    { label: 'Sin alertas', items: [
+      { label: 'Exitoso', value: 'exitoso' },
+      { label: 'Exitoso con demora (más de 2 s)', value: 'lento' },
+    ] },
+    { label: 'Al elegir el archivo', items: [
+      { label: 'Formato distinto de PDF', value: 'formato' },
+      { label: 'Supera 20 MB', value: 'tamano' },
+      { label: 'Archivo vacío (0 KB)', value: 'vacio' },
+    ] },
+    { label: 'Al enviar', items: [
+      { label: 'PDF no permitido (falso, ejecutable o cifrado)', value: 'noPermitido' },
+      { label: 'Error técnico al guardar', value: 'errorTecnico' },
+      { label: 'Otro usuario cargó un adjunto', value: 'concurrencia' },
+      { label: 'Se inició un trabajo en curso', value: 'condiciones' },
+    ] },
+  ];
+
+  /**
+   * Con adjunto previo las validaciones del archivo son las mismas que sin él
+   * (ya se prueban en "Categoría enviada sin adjunto"); lo único que cambia es
+   * el reemplazo y el mensaje del error técnico.
+   */
+  private readonly demoResultadoReemplazoOptions = [
+    { label: 'Al reemplazar', items: [
+      { label: 'Exitoso (reemplaza el adjunto)', value: 'exitoso' },
+      { label: 'Error técnico (conserva el anterior)', value: 'errorTecnico' },
+    ] },
+  ];
+
+  /** Resultados que aplican al estado actual del envío. */
+  get demoResultadoOpciones() {
+    return this.adjuntoActual && !this.adjuntoConcurrencia
+      ? this.demoResultadoReemplazoOptions
+      : this.demoResultadoCargaOptions;
+  }
+
+  /**
+   * Un solo mensaje para PDF falso, con contenido ejecutable o cifrado: al
+   * usuario le basta saber que el archivo no se admite, y no se le detalla
+   * qué control lo detectó.
+   */
+  private readonly MENSAJE_PDF_NO_PERMITIDO =
+    'El archivo no es un PDF válido o no está permitido por políticas de seguridad. '
+    + 'Verifique el documento e intente nuevamente.';
+
+  /** El servidor avisó que otro usuario cargó un adjunto mientras tanto. */
+  adjuntoConcurrencia = false;
+
+  /** Carga en curso (capa de carga del diálogo). */
+  cargandoAdjunto = false;
+
+  /**
+   * Hay trabajo en curso después de un envío: la entidad aceptó la
+   * justificación de reenvío y reimportó. Lo limpia el envío siguiente.
+   */
+  trabajoEnCurso = false;
+
+  /** Adjunto del último envío (null = el envío no tiene adjunto). */
+  adjuntoActual: { nombre: string; fecha: Date; archivo: File | null } | null = null;
 
   showAdjuntoDialog = false;
+  adjuntoFile: File | null = null;
   adjuntoFileName = '';
   /** Tamaño del archivo elegido, ya legible ("4,2 MB"). */
   adjuntoFileSize = '';
-  /** Motivo del rechazo del archivo (extensión o tamaño). */
+  /** Motivo del rechazo del archivo o de la operación. */
   adjuntoFileError = '';
 
-  /** La categoría admite adjunto cuando ya se envió y no volvió rechazada. */
-  get puedeEnviarAdjunto(): boolean {
-    return this.categoriaYaEnviada && this.respuestaCentral !== 'rechazado';
+  /** Por qué el resultado de la carga no aplica en el caso actual (demo). */
+  get demoNotaResultadoCarga(): string {
+    if (!this.tienePermisoAdjunto) return 'El usuario no tiene permiso: no hay carga que simular.';
+    if (!this.adjuntoHabilitadoCategoria) return 'La categoría y el periodo no tienen adjunto habilitado: no hay carga que simular.';
+    if (this.hayTrabajoEnCurso) return 'Hay trabajo en curso: envíe la categoría para habilitar la carga.';
+    return 'Envíe la categoría para habilitar la carga (en la sección 2, "Flujo completo" deja todo listo).';
   }
 
-  /** Por qué no se puede adjuntar todavía (texto del tooltip). */
-  get ayudaAdjunto(): string {
-    if (this.puedeEnviarAdjunto) {
-      return 'Adjuntar el soporte del envío de la categoría (PDF, máx. 10 MB)';
-    }
-    return this.respuestaCentral === 'rechazado' && this.categoriaEnviada
-      ? 'La categoría fue rechazada: corrija y reenvíe antes de adjuntar soportes'
-      : 'Disponible cuando la categoría esté enviada o aceptada';
+  /** Cambio de caso en la demostración: ajusta el adjunto simulado. */
+  onDemoAdjuntoChange(): void {
+    const caso = this.demoAdjunto;
+    this.adjuntoConfigurado = caso !== 'noHabilitado';
+    this.permisoAdjunto = caso !== 'sinPermiso';
+    const enviada = caso !== 'sinEnvio' && caso !== 'enCurso';
+    // Sin enviar y reimportación: todo validado (2-A), listo para enviar.
+    // Enviada: todo en Envío (4-S).
+    this._formulariosBase = this._formulariosBase.map(f => enviada
+      ? { ...f, etapa: 4 as EtapaId, estado: 'S' as EstadoId }
+      : { ...f, etapa: 2 as EtapaId, estado: 'A' as EstadoId });
+    this.selectedFormularios = [];
+    this.respuestaCentral = 'aceptado';
+    this.categoriaEnviada = enviada;
+    // La reimportación con justificación aceptada abre trabajo en curso y el
+    // adjunto del envío anterior deja de mostrarse.
+    this.trabajoEnCurso = caso === 'enCurso';
+    this.demoResultadoCarga = 'exitoso';
+    this.adjuntoActual = caso === 'conAdjunto' || caso === 'sinPermiso'
+      ? { nombre: this.NOMBRE_ADJUNTO_CATEGORIA, fecha: new Date(), archivo: null }
+      : null;
+  }
+
+  /** La categoría y el periodo tienen el adjunto habilitado en su configuración. */
+  get adjuntoHabilitadoCategoria(): boolean {
+    return this.adjuntoConfigurado;
+  }
+
+  /** Configuración del periodo y permiso del rol (los fija la situación demo). */
+  private adjuntoConfigurado = true;
+  private permisoAdjunto = true;
+
+  /**
+   * La pantalla se alejó de la situación elegida (envió, cargó o reimportó):
+   * la lista vuelve a "Selecciona un caso" para que elegir de nuevo la misma
+   * situación la vuelva a aplicar.
+   */
+  private soltarSituacionAdjunto(): void {
+    this.demoAdjunto = null;
+  }
+
+  /** El contexto tiene un envío finalizado al que asociar el adjunto. */
+  /** Sólo un envío exitoso habilita el adjunto (no uno rechazado ni en proceso). */
+  private get hayEnvioFinalizado(): boolean {
+    return this.categoriaEnviada && this.respuestaCentral === 'aceptado';
+  }
+
+  get hayTrabajoEnCurso(): boolean {
+    return this.trabajoEnCurso;
+  }
+
+  /** El rol del usuario tiene el permiso de enviar (y consultar) el adjunto. */
+  get tienePermisoAdjunto(): boolean {
+    return this.permisoAdjunto;
+  }
+
+  /**
+   * El envío quedó cerrado (4-S) y no hay trabajo en curso. En CHIP 2.0 un
+   * envío finalizado es definitivo: la barra dice "enviada", no "aceptada".
+   * Los resultados "en proceso" y "rechazado" de la demo son del modelo
+   * anterior y conservan su presentación.
+   */
+  get envioCerrado(): boolean {
+    return !this.hayTrabajoEnCurso && this.hayEnvioFinalizado;
+  }
+
+  get puedeEnviarAdjunto(): boolean {
+    return this.tienePermisoAdjunto && this.adjuntoHabilitadoCategoria
+      && this.hayEnvioFinalizado && !this.hayTrabajoEnCurso;
+  }
+
+  /** Motivo visible cuando la opción está inactiva (null si está activa). */
+  get motivoAdjuntoInactivo(): string | null {
+    if (this.puedeEnviarAdjunto || !this.adjuntoHabilitadoCategoria || !this.tienePermisoAdjunto) return null;
+    if (this.hayTrabajoEnCurso) return 'Se habilita cuando se envíe el trabajo en curso.';
+    return 'Se habilita al enviar la categoría.';
   }
 
   abrirAdjuntoDialog() {
     if (!this.puedeEnviarAdjunto) return;
     this.resetAdjuntoDialog();
+    this.adjuntoConcurrencia = false;
     this.showAdjuntoDialog = true;
+    if (this.demoSimulaArchivo) this.procesarArchivoAdjunto(this.archivoDemoAdjunto());
+  }
+
+  /**
+   * Demostración: con un resultado distinto de "Exitoso" el diálogo se abre
+   * con un archivo simulado ya elegido, para ver la alerta sin buscar un
+   * archivo real. Las alertas de elección salen de inmediato; las del
+   * servidor, al enviar. "Exitoso" conserva el selector real.
+   */
+  private get demoSimulaArchivo(): boolean {
+    return this.demoResultadoCarga !== 'exitoso';
+  }
+
+  /** Cambio del resultado simulado: abre el diálogo para verlo de una vez. */
+  onDemoResultadoChange(): void {
+    if (this.demoSimulaArchivo && this.puedeEnviarAdjunto && !this.showAdjuntoDialog) this.abrirAdjuntoDialog();
+  }
+
+  /** PDF simulado de 2 MB (el contenido no importa en la demostración). */
+  private archivoDemoAdjunto(): File {
+    return new File([new Uint8Array(2 * 1024 * 1024)], 'soporte-envio.pdf', { type: 'application/pdf' });
+  }
+
+  /**
+   * Escape del diálogo de adjunto. El diálogo no usa closeOnEscape porque
+   * PrimeNG fija ese comportamiento al abrirse y no lo cambia cuando arranca
+   * la carga: durante la carga Escape no debe cerrar.
+   */
+  @HostListener('document:keydown.escape')
+  onEscapeAdjunto() {
+    if (this.showAdjuntoDialog) this.cerrarAdjuntoDialog();
   }
 
   cerrarAdjuntoDialog() {
+    if (this.cargandoAdjunto) return;
     this.showAdjuntoDialog = false;
     this.resetAdjuntoDialog();
   }
 
   private resetAdjuntoDialog() {
+    this.adjuntoFile = null;
     this.adjuntoFileName = '';
     this.adjuntoFileSize = '';
     this.adjuntoFileError = '';
@@ -1466,45 +1675,48 @@ export class FormulariosComponent implements OnDestroy {
   /**
    * Verifica extensión y tamaño al elegir el archivo, no al enviar: el error se
    * ve donde se cometió y el input se limpia para poder reintentar con el mismo
-   * archivo. Se valida primero la extensión —un .zip de 40 MB no es "muy
-   * grande", es del tipo equivocado— y luego el peso.
+   * archivo. Que sea un PDF real, sin contenido ejecutable ni contraseña, lo
+   * verifica el servidor al recibirlo.
    */
   seleccionarArchivoAdjunto(event: Event) {
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.[0];
-    this.resetAdjuntoDialog();
     if (!archivo) return;
+    if (!this.procesarArchivoAdjunto(archivo)) input.value = '';
+  }
 
-    if (!archivo.name.toLowerCase().endsWith(this.EXTENSION_ADJUNTO)) {
+  /** Aplica las verificaciones al archivo elegido; false si lo rechaza. */
+  private procesarArchivoAdjunto(archivo: File): boolean {
+    this.resetAdjuntoDialog();
+
+    // Demostración: simula el archivo inválido sin tener que buscar uno real.
+    const base = archivo.name.replace(/\.[^.]+$/, '');
+    const nombre = this.demoResultadoCarga === 'formato' ? `${base}.docx` : archivo.name;
+    const mb = this.demoResultadoCarga === 'tamano' ? 24.6 : archivo.size / (1024 * 1024);
+
+    if (!nombre.toLowerCase().endsWith(this.EXTENSION_ADJUNTO)) {
       this.adjuntoFileError =
-        `"${archivo.name}" no es un archivo PDF. El adjunto sólo admite documentos .pdf.`;
-      input.value = '';
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Archivo no admitido',
-        detail: 'Seleccione un archivo con extensión .pdf.',
-        life: 5000,
-      });
-      return;
+        `"${nombre}" no es un archivo PDF. El adjunto solo admite documentos .pdf.`;
+      return false;
     }
 
-    const mb = archivo.size / (1024 * 1024);
+    if (archivo.size === 0 || this.demoResultadoCarga === 'vacio') {
+      this.adjuntoFileError =
+        `"${archivo.name}" está vacío (0 KB). Seleccione un documento PDF con contenido.`;
+      return false;
+    }
+
     if (mb > this.MAX_ADJUNTO_MB) {
       this.adjuntoFileError =
         `"${archivo.name}" pesa ${this.formatearMb(mb)} y el máximo permitido es `
-        + `${this.MAX_ADJUNTO_MB} MB. Comprima el documento o divídalo antes de adjuntarlo.`;
-      input.value = '';
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Archivo demasiado grande',
-        detail: `El adjunto no puede superar ${this.MAX_ADJUNTO_MB} MB.`,
-        life: 5000,
-      });
-      return;
+        + `${this.MAX_ADJUNTO_MB} MB. Reduzca el tamaño del documento e intente nuevamente.`;
+      return false;
     }
 
+    this.adjuntoFile = archivo;
     this.adjuntoFileName = archivo.name;
     this.adjuntoFileSize = this.formatearMb(mb);
+    return true;
   }
 
   /** Tamaño en MB con un decimal y coma decimal (es-CO). */
@@ -1512,16 +1724,134 @@ export class FormulariosComponent implements OnDestroy {
     return `${mb.toFixed(1).replace('.', ',')} MB`;
   }
 
+  /**
+   * Envía el adjunto. Si el envío ya tiene uno, el diálogo lo avisa antes y
+   * enviar es reemplazar: no hay un paso de confirmación aparte.
+   */
   confirmarAdjunto() {
-    if (!this.adjuntoFileName) return;
-    const nombre = this.adjuntoFileName;
+    if (!this.adjuntoFileName || this.cargandoAdjunto || !this.puedeEnviarAdjunto) return;
+    switch (this.demoResultadoCarga) {
+      case 'noPermitido':
+        this.adjuntoFileError = this.MENSAJE_PDF_NO_PERMITIDO;
+        return;
+      case 'condiciones':
+        // Al guardar se verifican de nuevo las condiciones: mientras el
+        // usuario cargaba, la entidad aceptó la justificación de reenvío.
+        this.trabajoEnCurso = true;
+        this.adjuntoActual = null;
+        this.adjuntoFileError = 'No se guardó el adjunto: se inició un trabajo en curso para esta categoría. '
+          + 'El adjunto se habilita cuando se envíe el trabajo en curso.';
+        return;
+      case 'errorTecnico':
+        this.adjuntoFileError = this.adjuntoActual
+          ? 'No se pudo guardar el adjunto por un error técnico. El adjunto anterior se conserva. Intente nuevamente.'
+          : 'No se pudo guardar el adjunto por un error técnico. Intente nuevamente.';
+        return;
+      case 'concurrencia':
+        // Otro usuario cargó un adjunto mientras éste elegía el suyo: no se
+        // guarda todavía; el diálogo muestra el aviso de reemplazo con el
+        // adjunto nuevo y el usuario decide si envía.
+        if (!this.adjuntoConcurrencia) {
+          this.adjuntoConcurrencia = true;
+          this.adjuntoActual = { nombre: this.NOMBRE_ADJUNTO_CATEGORIA, fecha: new Date(), archivo: null };
+          return;
+        }
+        break;
+      case 'lento':
+        this.cargandoAdjunto = true;
+        setTimeout(() => {
+          this.cargandoAdjunto = false;
+          this.guardarAdjunto();
+        }, 3000);
+        return;
+    }
+    this.guardarAdjunto();
+  }
+
+  private guardarAdjunto() {
+    const reemplazo = !!this.adjuntoActual;
+    this.soltarSituacionAdjunto();
+    // Con adjunto la lista sólo ofrece Exitoso y Error técnico: se vuelve a
+    // Exitoso para no dejar seleccionado un resultado que ya no está.
+    this.demoResultadoCarga = 'exitoso';
+    this.adjuntoConcurrencia = false;
+    this.adjuntoActual = {
+      nombre: this.NOMBRE_ADJUNTO_CATEGORIA,
+      fecha: new Date(),
+      archivo: this.adjuntoFile,
+    };
     this.cerrarAdjuntoDialog();
     this.messageService.add({
       severity: 'success',
-      summary: 'Adjunto enviado',
-      detail: `"${nombre}" quedó asociado al envío de ${this.categoriaLabel}.`,
+      summary: reemplazo ? 'Adjunto actualizado' : 'Adjunto recibido',
+      detail: 'Se envió la confirmación de recepción a su correo.',
       life: 5000,
     });
+  }
+
+  // ── Correos simulados (sólo demostración) ─────────────────────────────────
+  // Vista previa de los correos del envío y del adjunto con los datos del
+  // contexto. Las plantillas son las de la pantalla Correos.
+
+  private readonly sanitizer = inject(DomSanitizer);
+
+  showCorreoDialog = false;
+  correoTitulo = '';
+  correoHtml: SafeHtml | null = null;
+
+  async verCorreoDemo(tipo: 'envio' | 'adjunto') {
+    const archivo = tipo === 'envio'
+      ? 'assets/correos/envio-finalizado-adjunto.html'
+      : 'assets/correos/adjunto-recibido.html';
+    let html: string;
+    try {
+      html = await (await fetch(archivo)).text();
+    } catch {
+      this.messageService.add({ severity: 'error', summary: 'Correo', detail: 'No se pudo cargar la plantilla.', life: 4000 });
+      return;
+    }
+    // Secciones: la del adjunto sólo si la categoría lo admite; la de
+    // formularios se repite por cada formulario del listado.
+    html = html.replace(/\{\{#adjunto_habilitado\}\}([\s\S]*?)\{\{\/adjunto_habilitado\}\}/g,
+      (_m, cuerpo: string) => this.adjuntoHabilitadoCategoria ? cuerpo : '');
+    html = html.replace(/\{\{#formularios_exitosos\}\}([\s\S]*?)\{\{\/formularios_exitosos\}\}/g,
+      (_m, cuerpo: string) => this.filteredFormularios
+        .map(f => cuerpo.replace(/\{\{nombre\}\}/g, f.nombre)).join(''));
+    const fecha = (this.adjuntoActual?.fecha ?? new Date()).toLocaleString('es-CO');
+    const valores: Record<string, string> = {
+      nombre_usuario: this.sesion.usuario()?.nombreCompleto ?? 'Usuario de la entidad',
+      entidad: this.entidadLabel,
+      categoria: this.categoriaLabel,
+      periodo: `${this.periodoLabel} ${this.selectedAnio}`.trim(),
+      numero_envio: 'ENV-2026-000123',
+      fecha_hora: fecha,
+      total_formularios: String(this.filteredFormularios.length),
+      nombre_adjunto: this.NOMBRE_ADJUNTO_CATEGORIA,
+      url_envio: '#',
+    };
+    html = html.replace(/\{\{(\w+)\}\}/g, (m, clave: string) => valores[clave] ?? m);
+    this.correoTitulo = tipo === 'envio' ? 'Correo: categoría enviada' : 'Correo: adjunto recibido';
+    // Plantilla propia del proyecto, rellenada con datos de la demostración.
+    this.correoHtml = this.sanitizer.bypassSecurityTrustHtml(html);
+    this.showCorreoDialog = true;
+  }
+
+  /** Abre el adjunto en el visor de PDF nativo del navegador. */
+  verAdjunto() {
+    const archivo = this.adjuntoActual?.archivo;
+    if (!archivo) {
+      // Adjunto simulado: no hay archivo real que abrir en la demostración.
+      this.messageService.add({
+        severity: 'info',
+        summary: 'Ver adjunto',
+        detail: 'En el sistema el archivo se abre en el visor de PDF del navegador.',
+        life: 4000,
+      });
+      return;
+    }
+    const url = URL.createObjectURL(archivo);
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   /**
@@ -1542,6 +1872,49 @@ export class FormulariosComponent implements OnDestroy {
    */
   private esValidadoLocal(form: Formulario): boolean {
     return (form.etapa === 2 || form.etapa === 3) && form.estado === 'A';
+  }
+
+  /**
+   * Estado general de la categoría para la barra de envío. Resume el par
+   * etapa/estado de todos los formularios con un orden de prioridad (gana el
+   * primero que aplique). Es de la HU del envío, no de HU-FOR-019: aquí sólo
+   * se anticipa en el design. El adjunto no se menciona; su indicador es la
+   * línea de la categoría enviada.
+   */
+  get estadoCategoria(): { clase: string; icon: string; titulo: string; detalle: string } {
+    const lista = this.filteredFormularios;
+    const hay = (pred: (f: Formulario) => boolean) => lista.some(pred);
+    if (this.envioCerrado) {
+      return { clase: 'form-send-bar--aceptado', icon: 'pi-check-circle',
+        titulo: 'Categoría enviada', detalle: 'El envío finalizó.' };
+    }
+    if (hay(f => f.estado !== null && ESTADOS_EN_EJECUCION.includes(f.estado))) {
+      return { clase: 'form-send-bar--proceso', icon: 'pi-hourglass',
+        titulo: 'Categoría en proceso', detalle: 'Hay formularios en importación o validación.' };
+    }
+    if (hay(f => f.estado === 'E')) {
+      return { clase: 'form-send-bar--rechazado', icon: 'pi-times-circle',
+        titulo: 'Categoría con error técnico', detalle: 'Revise en el listado los formularios con error técnico.' };
+    }
+    if (hay(f => f.estado === 'D')) {
+      return { clase: 'form-send-bar--rechazado', icon: 'pi-times-circle',
+        titulo: hay(f => f.estado === 'D' && f.etapa === 3) ? 'Envío con deficiencias' : 'Categoría con deficiencias',
+        detalle: 'Revise en el listado los formularios con deficiencia.' };
+    }
+    if (hay(f => f.estado === 'M')) {
+      return { clase: 'form-send-bar--aviso', icon: 'pi-comment',
+        titulo: 'Envío con comentarios pendientes', detalle: 'Diligencie los comentarios requeridos en el listado.' };
+    }
+    if (!this.todosValidados) {
+      return { clase: '', icon: 'pi-info-circle',
+        titulo: 'Categoría con formularios sin validar', detalle: 'Valide los formularios pendientes antes de enviar.' };
+    }
+    if (this.faltanEntidadesAgregadas) {
+      return { clase: 'form-send-bar--aviso', icon: 'pi-exclamation-triangle',
+        titulo: 'Falta seleccionar entidades agregadas', detalle: 'Esta categoría exige al menos una entidad para enviarse.' };
+    }
+    return { clase: 'form-send-bar--ready', icon: 'pi-send',
+      titulo: 'Categoría lista para enviar', detalle: 'Al enviar se ejecutan las validaciones centrales.' };
   }
 
   /** Enviado a validación central: etapa Envío (4) + estado Enviado (S). */
@@ -1642,7 +2015,11 @@ export class FormulariosComponent implements OnDestroy {
 
   /** Envío efectivo de la categoría — aplica el resultado simulado (switch demo). */
   private procederEnvioCategoria() {
+    this.soltarSituacionAdjunto();
     this.categoriaEnviada = true;
+    // Envío nuevo: arranca el ciclo del adjunto, sin el adjunto anterior.
+    this.trabajoEnCurso = false;
+    this.adjuntoActual = null;
 
     if (this.respuestaCentral === 'rechazado') {
       // Rechazo por deficiencia: UN formulario vuelve con etapa Validación
@@ -1666,15 +2043,19 @@ export class FormulariosComponent implements OnDestroy {
       return;
     }
 
-    // Aceptado / En proceso: todos pasan a etapa Envío (4) / estado Enviado (S).
+    // Aceptado: todos pasan a Envío (4) / Enviado (S). En proceso: quedan en
+    // Validación central (3) / En validación (V) hasta que llegue el resultado.
+    const enProceso = this.respuestaCentral === 'enProceso';
     this._formulariosBase = this._formulariosBase.map(f => ({
-      ...f, etapa: 4 as EtapaId, estado: 'S' as EstadoId,
+      ...f,
+      etapa: (enProceso ? 3 : 4) as EtapaId,
+      estado: (enProceso ? 'V' : 'S') as EstadoId,
     }));
     this.messageService.add({
       severity: this.respuestaCentral === 'aceptado' ? 'success' : 'info',
-      summary: this.respuestaCentral === 'aceptado' ? 'Categoría aceptada' : 'Categoría enviada',
+      summary: 'Categoría enviada',
       detail: this.respuestaCentral === 'aceptado'
-        ? 'La validación central aceptó la categoría. No se requieren correcciones.'
+        ? 'El envío finalizó.'
         : 'La categoría fue enviada y está en validación central. Recibirá el resultado en Consultar envíos.',
       life: 5000,
     });
@@ -1792,6 +2173,13 @@ export class FormulariosComponent implements OnDestroy {
    * y de que el resultado NO llega a esta pantalla sino a su correo.
    */
   private iniciarProcesoImportacion() {
+    this.soltarSituacionAdjunto();
+    // Reimportar después de un envío (con la justificación aceptada) abre un
+    // trabajo en curso: el adjunto queda bloqueado hasta enviarlo.
+    if (this.reenvioJustificado) {
+      this.trabajoEnCurso = true;
+      this.adjuntoActual = null;
+    }
     // Todo el contexto vuelve a la etapa Importación y arranca en Importando
     // (G), sea una carga limpia o una reimportación: el catálogo ya no
     // distingue la reimportación con un estado propio.
