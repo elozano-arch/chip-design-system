@@ -308,6 +308,9 @@
                   <i class="pi pi-file" aria-hidden="true"></i>
                   {{ row.formulario }}
                 </span>
+                @if (row.sinInformacion) {
+                  <span class="hist-sin-info">Sin información</span>
+                }
               }
             </td>
             <td class="hist-table__date">{{ fmtFecha(row.fechaEnvio) }}</td>

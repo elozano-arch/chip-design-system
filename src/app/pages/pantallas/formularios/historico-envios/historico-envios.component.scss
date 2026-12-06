@@ -405,3 +405,12 @@
 
 /* Demostración del detalle: una sola lista, con el caso completo visible. */
 .hist-detalle-screen .form-wizard__demo-field { flex: 0 1 360px; }
+
+/* Formulario enviado sin información: sin detalle ni exportación (HU-FOR-037). */
+.hist-sin-info {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--chip-grey-600);
+  white-space: normal;
+}

@@ -404,6 +404,9 @@ export class HistoricoEnviosComponent {
           fechaEnvio: historial[0].fecha,
           fechaRecepcion: terminal ? ultimo.fecha : null,
           historial,
+          // Un formulario puede enviarse sin información cuando la categoría
+          // no lo exige (HU-FOR-002): el último de la entrada 10482 lo simula.
+          sinInformacion: entrada.id === 10482 && i === this.formulariosCategoria.length - 1,
         });
       });
     }
@@ -427,7 +430,9 @@ export class HistoricoEnviosComponent {
    * únicamente dentro de los DOS envíos aceptados más recientes.
    */
   puedeVerDetalle(row: HistoricoRow): boolean {
-    return row.estado === 'Aceptado' && this.entradasConDetalle.has(row.idEntrada);
+    // Un formulario enviado sin información no tiene detalle que consultar ni
+    // que exportar (HU-FOR-037).
+    return row.estado === 'Aceptado' && this.entradasConDetalle.has(row.idEntrada) && !row.sinInformacion;
   }
 
   /** Suma minutos a una fecha (helper del mock). */
@@ -680,4 +685,6 @@ interface HistoricoRow {
   fechaEnvio: Date;
   fechaRecepcion: Date | null;
   historial: FlowStep[];
+  /** Enviado sin información: no ofrece detalle ni exportación (HU-FOR-037). */
+  sinInformacion?: boolean;
 }
