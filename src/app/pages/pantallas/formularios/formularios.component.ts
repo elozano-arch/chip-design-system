@@ -56,7 +56,7 @@ import {
 import { AppBreadcrumbComponent } from '../../../components/app-breadcrumb/app-breadcrumb.component';
 import { BotonDescargarComponent, DownloadFormatId } from '../../../components/boton-descargar/boton-descargar.component';
 import { CapaExportacionComponent } from '../../../components/capa-exportacion/capa-exportacion.component';
-import { ExportacionService } from '../../../services/exportacion.service';
+import { ExportacionService, EscenarioExportacion } from '../../../services/exportacion.service';
 import { MENSAJE_ERROR_EXPORTACION, registrosExportados } from './exportacion-formularios';
 import { ProtocoloImportacionComponent } from './protocolo-importacion/protocolo-importacion.component';
 import { RegistroManualComponent } from './registro-manual/registro-manual.component';
@@ -833,6 +833,36 @@ export class FormulariosComponent implements OnDestroy {
     { label: 'Enviar categoría', value: 'envio' },
     { label: 'Enviar adjunto', value: 'adjunto' },
   ];
+
+  /** Acción simulada en el listado (paso 2): mismo formato que la de Envíos. */
+  demoListadoAccion: 'flujo' | 'exportar' = 'exportar';
+
+  readonly demoListadoAccionOptions = [
+    { label: 'Flujo completo', value: 'flujo' },
+    { label: 'Exportar', value: 'exportar' },
+  ];
+
+  private readonly demoFlujoOptions = [
+    { label: 'Dejar todos los formularios en 2-A', value: 'todos2A' },
+  ];
+
+  /** Casos de la acción activa (arrays estables, no copias). */
+  get demoListadoCasoOptions(): { label: string; value: string }[] {
+    return this.demoListadoAccion === 'flujo' ? this.demoFlujoOptions : this.exportacion.escenariosDemo;
+  }
+
+  /**
+   * Flujo completo no guarda caso: queda sin valor para que elegirlo de nuevo
+   * vuelva a aplicarse. Exportar lee y escribe el escenario de ExportacionService.
+   */
+  get demoListadoCaso(): string | null {
+    return this.demoListadoAccion === 'flujo' ? null : this.exportacion.escenarioDemo();
+  }
+  set demoListadoCaso(valor: string | null) {
+    if (!valor) return;
+    if (this.demoListadoAccion === 'flujo') this.aplicarDemoFlujo();
+    else this.exportacion.escenarioDemo.set(valor as EscenarioExportacion);
+  }
 
   /**
    * Flujo completo (sólo demostración, sección 2): deja todos los formularios

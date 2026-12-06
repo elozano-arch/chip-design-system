@@ -216,23 +216,26 @@
           </h2>
         </header>
 
-        <!-- Demostración del flujo completo: deja el listado listo para enviar
-             la categoría sin corregir uno por uno los formularios. -->
+        <!-- Demostración del listado: qué acción se simula y con qué caso, con
+             el mismo formato que la del paso Envíos. Flujo completo deja todos
+             los formularios en 2-A; Exportar elige duración y resultado de la
+             exportación (HU-FOR-006). -->
         <div class="form-wizard__demo-switch form-wizard__demo-switch--doble"
-          role="group" aria-label="Simulación del flujo completo">
+          role="group" aria-label="Simulación de escenarios del listado">
           <span class="form-wizard__demo-title">
             <i class="pi pi-flag" aria-hidden="true"></i>
             Demostración <span class="form-wizard__demo-tag">simulación</span>
           </span>
-          <div class="form-wizard__demo-correos">
-            <p-button label="Flujo completo: dejar todos los formularios en 2-A" icon="pi pi-check-square"
-              size="small" [outlined]="true" severity="secondary" (onClick)="aplicarDemoFlujo()" />
-          </div>
-          <!-- Duración y resultado de la exportación (HU-FOR-006). -->
           <div class="form-wizard__demo-field">
-            <label for="demo-exportacion">Exportación</label>
-            <p-select inputId="demo-exportacion" [options]="exportacion.escenariosDemo"
-              [ngModel]="exportacion.escenarioDemo()" (ngModelChange)="exportacion.escenarioDemo.set($event)"
+            <label for="demo-listado-accion">Acción</label>
+            <p-select inputId="demo-listado-accion" [options]="demoListadoAccionOptions"
+              [(ngModel)]="demoListadoAccion"
+              appendTo="body" styleClass="form-wizard__demo-select" />
+          </div>
+          <div class="form-wizard__demo-field">
+            <label for="demo-listado-caso">Caso</label>
+            <p-select inputId="demo-listado-caso" [options]="demoListadoCasoOptions"
+              placeholder="Selecciona un caso" [(ngModel)]="demoListadoCaso"
               appendTo="body" styleClass="form-wizard__demo-select" />
           </div>
         </div>
