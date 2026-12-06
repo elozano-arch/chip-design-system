@@ -90,20 +90,28 @@
       @if (!filtersCollapsed) {
         <div class="chip-filters__body" id="hist-filters-body">
 
-          <!-- Simulación de tipo de usuario (mock demo): dispara los 2 eventos de
-               resolución de entidad — Local (carga automática) vs A/C/E (directorio). -->
-          <div class="form-wizard__demo-switch" role="group" aria-label="Simulación de tipo de usuario">
-            <i class="pi pi-user" aria-hidden="true"></i>
-            <label for="hist-tipo-usuario">Tipo de usuario <span class="form-wizard__demo-tag">demostración</span></label>
-            <p-select inputId="hist-tipo-usuario" [options]="tiposUsuarioOptions"
-              [(ngModel)]="tipoUsuario" (onChange)="onTipoUsuarioChange()"
-              appendTo="body" styleClass="form-wizard__demo-select" />
-          </div>
-
-          <!-- Duración y resultado de la exportación (HU-FOR-006). -->
-          <div class="form-wizard__demo-switch" role="group" aria-label="Simulación de la exportación">
-            <i class="pi pi-download" aria-hidden="true"></i>
-            <app-demo-exportacion />
+          <!-- Demostración (mock): tipo de usuario (dispara los 2 eventos de
+               resolución de entidad: Local carga automática, A/C/E directorio)
+               y duración y resultado de la exportación (HU-FOR-006). Mismo
+               formato que la demostración del paso Envíos de Gestión. -->
+          <div class="form-wizard__demo-switch form-wizard__demo-switch--doble"
+            role="group" aria-label="Simulación de escenarios">
+            <span class="form-wizard__demo-title">
+              <i class="pi pi-flag" aria-hidden="true"></i>
+              Demostración <span class="form-wizard__demo-tag">simulación</span>
+            </span>
+            <div class="form-wizard__demo-field">
+              <label for="hist-tipo-usuario">Tipo de usuario</label>
+              <p-select inputId="hist-tipo-usuario" [options]="tiposUsuarioOptions"
+                [(ngModel)]="tipoUsuario" (onChange)="onTipoUsuarioChange()"
+                appendTo="body" styleClass="form-wizard__demo-select" />
+            </div>
+            <div class="form-wizard__demo-field">
+              <label for="hist-demo-exportacion">Exportación</label>
+              <p-select inputId="hist-demo-exportacion" [options]="exportacion.escenariosDemo"
+                [ngModel]="exportacion.escenarioDemo()" (ngModelChange)="exportacion.escenarioDemo.set($event)"
+                appendTo="body" styleClass="form-wizard__demo-select" />
+            </div>
           </div>
 
           <!-- Alerta: entidad inactiva (sin categorías activas) -->

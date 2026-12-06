@@ -229,7 +229,12 @@
               size="small" [outlined]="true" severity="secondary" (onClick)="aplicarDemoFlujo()" />
           </div>
           <!-- Duración y resultado de la exportación (HU-FOR-006). -->
-          <app-demo-exportacion />
+          <div class="form-wizard__demo-field">
+            <label for="demo-exportacion">Exportación</label>
+            <p-select inputId="demo-exportacion" [options]="exportacion.escenariosDemo"
+              [ngModel]="exportacion.escenarioDemo()" (ngModelChange)="exportacion.escenarioDemo.set($event)"
+              appendTo="body" styleClass="form-wizard__demo-select" />
+          </div>
         </div>
 
         <!-- Toolbar de acciones globales — operan sobre la selección

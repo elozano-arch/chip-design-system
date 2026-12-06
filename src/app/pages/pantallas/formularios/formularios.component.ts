@@ -56,7 +56,6 @@ import {
 import { AppBreadcrumbComponent } from '../../../components/app-breadcrumb/app-breadcrumb.component';
 import { BotonDescargarComponent, DownloadFormatId } from '../../../components/boton-descargar/boton-descargar.component';
 import { CapaExportacionComponent } from '../../../components/capa-exportacion/capa-exportacion.component';
-import { DemoExportacionComponent } from '../../../components/capa-exportacion/demo-exportacion.component';
 import { ExportacionService } from '../../../services/exportacion.service';
 import { MENSAJE_ERROR_EXPORTACION, registrosExportados } from './exportacion-formularios';
 import { ProtocoloImportacionComponent } from './protocolo-importacion/protocolo-importacion.component';
@@ -170,7 +169,6 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
   standalone: true,
   imports: [
     CapaExportacionComponent,
-    DemoExportacionComponent,
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -358,7 +356,7 @@ export class FormulariosComponent implements OnDestroy {
     void this.exportarFormularios([this.detalleAbierto], formato);
   }
 
-  private readonly exportacion = inject(ExportacionService);
+  readonly exportacion = inject(ExportacionService);
 
   /**
    * Exportación de formularios (HU-FOR-034, listado y Ver información): la

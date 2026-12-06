@@ -126,8 +126,13 @@ const ACCIONES_SOLO_CONSULTA: readonly AccionFormulario[] = ['historial', 'proto
  * Sin registro: el protocolo siempre, y validar por la regla de la categoría
  * sin archivo (ver `SIN_REGISTRO_AYUDA`). Sin historial: no hay proceso que
  * consultar.
+ *
+ * Ver información también: es la entrada a la edición de un formulario vacío.
+ * Anticipa un cambio pendiente de HU-FOR-002 Listado de formularios (su matriz
+ * vigente no lo habilita); en Ver información, Exportar queda inactivo mientras
+ * no haya información almacenada (HU-FOR-034, escenario 7).
  */
-const ACCIONES_SIN_REGISTRO: readonly AccionFormulario[] = ['validar', 'protocolo'];
+const ACCIONES_SIN_REGISTRO: readonly AccionFormulario[] = ['validar', 'protocolo', 'verInformacion'];
 
 /**
  * True cuando el formulario conserva información almacenada. Un error técnico

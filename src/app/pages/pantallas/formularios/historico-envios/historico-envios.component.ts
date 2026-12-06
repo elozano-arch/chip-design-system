@@ -20,7 +20,6 @@ import { MessageService } from 'primeng/api';
 import { AppBreadcrumbComponent } from '../../../../components/app-breadcrumb/app-breadcrumb.component';
 import { BotonDescargarComponent, DownloadFormatId } from '../../../../components/boton-descargar/boton-descargar.component';
 import { CapaExportacionComponent } from '../../../../components/capa-exportacion/capa-exportacion.component';
-import { DemoExportacionComponent } from '../../../../components/capa-exportacion/demo-exportacion.component';
 import { ExportacionService } from '../../../../services/exportacion.service';
 import { MENSAJE_ERROR_EXPORTACION, registrosExportados } from '../exportacion-formularios';
 import { PERIODOS_FILTRO } from '../../../../services/periodos';
@@ -57,7 +56,6 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
   imports: [
     BotonDescargarComponent,
     CapaExportacionComponent,
-    DemoExportacionComponent,
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -509,7 +507,7 @@ export class HistoricoEnviosComponent {
   detalleRow: HistoricoRow | null = null;
 
   /** Exportar el formulario enviado que se está consultando (HU-FOR-034). */
-  private readonly exportacion = inject(ExportacionService);
+  readonly exportacion = inject(ExportacionService);
 
   /**
    * Exportar el formulario enviado (HU-FOR-037): capa de carga y bloqueo de
