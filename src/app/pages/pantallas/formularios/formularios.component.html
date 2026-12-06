@@ -228,6 +228,8 @@
             <p-button label="Flujo completo: dejar todos los formularios en 2-A" icon="pi pi-check-square"
               size="small" [outlined]="true" severity="secondary" (onClick)="aplicarDemoFlujo()" />
           </div>
+          <!-- Duración y resultado de la exportación (HU-FOR-006). -->
+          <app-demo-exportacion />
         </div>
 
         <!-- Toolbar de acciones globales — operan sobre la selección
@@ -1140,3 +1142,6 @@
   </p-dialog>
 
 </div>
+
+<!-- Capa de carga de la exportación (HU-FOR-006). -->
+<app-capa-exportacion />

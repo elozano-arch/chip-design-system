@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -19,6 +19,10 @@ import { MessageService } from 'primeng/api';
 
 import { AppBreadcrumbComponent } from '../../../../components/app-breadcrumb/app-breadcrumb.component';
 import { BotonDescargarComponent, DownloadFormatId } from '../../../../components/boton-descargar/boton-descargar.component';
+import { CapaExportacionComponent } from '../../../../components/capa-exportacion/capa-exportacion.component';
+import { DemoExportacionComponent } from '../../../../components/capa-exportacion/demo-exportacion.component';
+import { ExportacionService } from '../../../../services/exportacion.service';
+import { MENSAJE_ERROR_EXPORTACION, registrosExportados } from '../exportacion-formularios';
 import { PERIODOS_FILTRO } from '../../../../services/periodos';
 import {
   DirectorioEntidadesComponent,
@@ -52,6 +56,8 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
   standalone: true,
   imports: [
     BotonDescargarComponent,
+    CapaExportacionComponent,
+    DemoExportacionComponent,
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -503,8 +509,23 @@ export class HistoricoEnviosComponent {
   detalleRow: HistoricoRow | null = null;
 
   /** Exportar el formulario enviado que se está consultando (HU-FOR-034). */
-  exportarDetalle(row: HistoricoRow, formato: DownloadFormatId): void {
-    this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando "${row.formulario}" de la entrada ${row.idEntrada} en formato ${formato.toUpperCase()}...`, life: 4000 });
+  private readonly exportacion = inject(ExportacionService);
+
+  /**
+   * Exportar el formulario enviado (HU-FOR-037): capa de carga y bloqueo de
+   * ExportacionService (HU-FOR-006); al terminar, el mensaje indica el formato
+   * y el formulario con su número de registros.
+   */
+  async exportarDetalle(row: HistoricoRow, formato: DownloadFormatId): Promise<void> {
+    const resultado = await this.exportacion.exportar(formato);
+    if (resultado === 'ok') {
+      this.messageService.add({ severity: 'success', summary: 'Exportación completada',
+        detail: `El archivo ${formato.toUpperCase()} se generó correctamente. ${row.formulario}: ${registrosExportados(row.formulario)} registros.`,
+        life: 6000 });
+    } else if (resultado === 'error') {
+      this.messageService.add({ severity: 'error', summary: 'No se pudo completar la exportación',
+        detail: MENSAJE_ERROR_EXPORTACION, life: 8000 });
+    }
   }
 
   /** Árbol de conceptos/variables del formulario abierto (mock determinístico). */

@@ -54,6 +54,10 @@ import {
 
 import { AppBreadcrumbComponent } from '../../../components/app-breadcrumb/app-breadcrumb.component';
 import { BotonDescargarComponent, DownloadFormatId } from '../../../components/boton-descargar/boton-descargar.component';
+import { CapaExportacionComponent } from '../../../components/capa-exportacion/capa-exportacion.component';
+import { DemoExportacionComponent } from '../../../components/capa-exportacion/demo-exportacion.component';
+import { ExportacionService } from '../../../services/exportacion.service';
+import { MENSAJE_ERROR_EXPORTACION, registrosExportados } from './exportacion-formularios';
 import { ProtocoloImportacionComponent } from './protocolo-importacion/protocolo-importacion.component';
 import { RegistroManualComponent } from './registro-manual/registro-manual.component';
 import {
@@ -164,6 +168,8 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
   selector: 'app-formularios',
   standalone: true,
   imports: [
+    CapaExportacionComponent,
+    DemoExportacionComponent,
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -341,7 +347,27 @@ export class FormulariosComponent implements OnDestroy {
   /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-034). */
   exportarFormularioAbierto(formato: DownloadFormatId) {
     if (!this.detalleAbierto) return;
-    this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando "${this.detalleAbierto.nombre}" en formato ${formato.toUpperCase()}...`, life: 4000 });
+    void this.exportarFormularios([this.detalleAbierto], formato);
+  }
+
+  private readonly exportacion = inject(ExportacionService);
+
+  /**
+   * Exportación de formularios (HU-FOR-034, listado y Ver información): la
+   * capa de carga y el bloqueo los da ExportacionService (HU-FOR-006); al
+   * terminar, el mensaje indica el formato y cada formulario con su número de
+   * registros.
+   */
+  private async exportarFormularios(forms: readonly Formulario[], formato: DownloadFormatId): Promise<void> {
+    const resultado = await this.exportacion.exportar(formato);
+    if (resultado === 'ok') {
+      const detalle = forms.map(f => `${f.nombre}: ${registrosExportados(f.nombre)} registros`).join(' · ');
+      this.messageService.add({ severity: 'success', summary: 'Exportación completada',
+        detail: `El archivo ${formato.toUpperCase()} se generó correctamente. ${detalle}.`, life: 6000 });
+    } else if (resultado === 'error') {
+      this.messageService.add({ severity: 'error', summary: 'No se pudo completar la exportación',
+        detail: MENSAJE_ERROR_EXPORTACION, life: 8000 });
+    }
   }
 
   cerrarDetalle() {
@@ -2285,7 +2311,7 @@ export class FormulariosComponent implements OnDestroy {
 
   /** Formato elegido en el botón estándar de exportación (HU-FOR-006). */
   confirmExport(formato: DownloadFormatId) {
-    this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando ${this.selectedFormularios.length} formulario(s) en formato ${formato.toUpperCase()}...`, life: 4000 });
+    void this.exportarFormularios([...this.selectedFormularios], formato);
   }
 
   /**

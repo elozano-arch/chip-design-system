@@ -100,6 +100,12 @@
               appendTo="body" styleClass="form-wizard__demo-select" />
           </div>
 
+          <!-- Duración y resultado de la exportación (HU-FOR-006). -->
+          <div class="form-wizard__demo-switch" role="group" aria-label="Simulación de la exportación">
+            <i class="pi pi-download" aria-hidden="true"></i>
+            <app-demo-exportacion />
+          </div>
+
           <!-- Alerta: entidad inactiva (sin categorías activas) -->
           @if (entidadInactiva) {
             <p-message severity="warn" styleClass="w-full form-wizard__alert"
@@ -324,3 +330,6 @@
     (seleccionar)="onEntidadSeleccionada($event)" />
 
 </div>
+
+<!-- Capa de carga de la exportación (HU-FOR-006). -->
+<app-capa-exportacion />
