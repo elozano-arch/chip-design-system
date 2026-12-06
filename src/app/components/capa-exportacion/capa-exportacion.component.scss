@@ -12,6 +12,9 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
   text-align: center;
 
+  &:focus { outline: none; } /* el foco es programático: el panel ya es el elemento visible */
+  &:focus-visible { outline: 2px solid var(--chip-cobalt-500); outline-offset: 2px; }
+
   p {
     margin: 0;
     font-family: var(--font-body);

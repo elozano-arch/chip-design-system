@@ -45,11 +45,33 @@ export class ExportacionService {
   private readonly _capaVisible = signal(false);
   private readonly _formato = signal<DownloadFormatId | null>(null);
 
+  /**
+   * Botón que inició la exportación: recibe de nuevo el foco al terminar
+   * (la opción del menú que se eligió ya no existe).
+   */
+  origen: HTMLElement | null = null;
+
   /** Hay una exportación en curso: el botón estándar no admite otra. */
   readonly enCurso = this._enCurso.asReadonly();
   /** La generación superó el umbral: se muestra la capa de carga. */
   readonly capaVisible = this._capaVisible.asReadonly();
   readonly formato = this._formato.asReadonly();
+
+  /**
+   * El botón se inactiva mientras la exportación está en curso y el navegador
+   * le quita el foco (queda en el <body>). Al terminar, el foco vuelve al botón
+   * que la inició, haya habido capa o no, salvo que el usuario ya esté en otro
+   * control.
+   */
+  private devolverFoco(): void {
+    const origen = this.origen;
+    this.origen = null;
+    window.setTimeout(() => {
+      const activo = document.activeElement;
+      const sinFoco = !activo || activo === document.body;
+      if (origen?.isConnected && sinFoco) origen.focus();
+    });
+  }
 
   /**
    * Genera el archivo en el formato elegido. Devuelve `null` si ya había una
@@ -71,6 +93,7 @@ export class ExportacionService {
         this._capaVisible.set(false);
         this._enCurso.set(false);
         this._formato.set(null);
+        this.devolverFoco();
         resolve(escenario === 'error' ? 'error' : 'ok');
       }, this.DURACION[escenario]);
     });

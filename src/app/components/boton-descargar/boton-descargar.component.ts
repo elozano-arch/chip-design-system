@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { Component, ElementRef, Input, Output, EventEmitter, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { TooltipModule } from 'primeng/tooltip';
@@ -55,6 +55,7 @@ export class BotonDescargarComponent {
    * (HU-FOR-006), en cualquier punto: el estado es común a toda la aplicación.
    */
   private readonly exportacion = inject(ExportacionService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   get inactivo(): boolean { return this.disabled || this.exportacion.enCurso(); }
   get motivoInactivo(): string {
     return this.exportacion.enCurso() ? 'Hay una exportación en curso' : this.disabledReason;
@@ -79,7 +80,10 @@ export class BotonDescargarComponent {
   readonly items: MenuItem[] = this.formatos.map(f => ({
     label: `${f.nombre}. ${f.resumen}. ${f.info}`,
     icon: f.icon,
-    command: () => this.formato.emit(f.format),
+    command: () => {
+      this.exportacion.origen = this.host.nativeElement.querySelector('button');
+      this.formato.emit(f.format);
+    },
     data: { nombre: f.nombre, resumen: f.resumen, info: f.info },
   }));
 }

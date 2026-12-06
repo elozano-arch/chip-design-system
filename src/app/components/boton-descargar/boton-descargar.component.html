@@ -19,7 +19,10 @@
 <p-menu #dlMenu [model]="items" [popup]="true" appendTo="body"
   styleClass="dl-menu">
   <ng-template #item let-item>
-    <button type="button" class="dl-item" (click)="item.command()">
+    <!-- Marcado que espera PrimeNG: el <a data-pc-section="action"> es lo que
+         Menu "clica" con Enter/Espacio, y el clic lo ejecuta Menu una sola vez
+         (con un (click) propio, el formato se emitía dos veces). -->
+    <a class="dl-item" data-pc-section="action" tabindex="-1">
       <i [class]="item.icon" class="dl-item__icon" aria-hidden="true"></i>
       <span class="dl-item__text">
         <span class="dl-item__label">{{ item.data?.nombre }}</span>
@@ -32,6 +35,6 @@
         tooltipPosition="left"
         [autoHide]="false"
         aria-hidden="true"></i>
-    </button>
+    </a>
   </ng-template>
 </p-menu>
