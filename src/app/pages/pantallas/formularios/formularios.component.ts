@@ -341,7 +341,6 @@ export class FormulariosComponent implements OnDestroy {
   /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-034). */
   exportarFormularioAbierto(formato: DownloadFormatId) {
     if (!this.detalleAbierto) return;
-    if (!this.hasPermission('exportarInformacion')) { this.executeAction('exportarInformacion'); return; }
     this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando "${this.detalleAbierto.nombre}" en formato ${formato.toUpperCase()}...`, life: 4000 });
   }
 
@@ -2286,10 +2285,6 @@ export class FormulariosComponent implements OnDestroy {
 
   /** Formato elegido en el botón estándar de exportación (HU-FOR-006). */
   confirmExport(formato: DownloadFormatId) {
-    if (!this.hasPermission('exportar')) {
-      this.executeAction('exportar');
-      return;
-    }
     this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando ${this.selectedFormularios.length} formulario(s) en formato ${formato.toUpperCase()}...`, life: 4000 });
   }
 

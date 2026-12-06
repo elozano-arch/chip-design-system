@@ -371,15 +371,6 @@
   }
 
   &__panel-header {
-    /* Encabezado con acción a la derecha (Ver información · Exportar). */
-    &--acciones {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
     margin-bottom: 20px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--chip-grey-100);
@@ -395,6 +386,15 @@
       margin: 0;
       font-size: 13px;
       color: var(--chip-grey-500);
+    }
+
+    /* Encabezado con acción a la derecha (Ver información · Exportar). */
+    &--acciones {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
     }
   }
 
@@ -1458,7 +1458,8 @@
 }
 
 /* --- Motivo del bloqueo de "Enviar adjunto" (HU-FOR-019) --- */
-.form-adjunto-hint {
+.form-adjunto-hint,
+.form-accion-hint {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1470,6 +1471,9 @@
 
   > i { font-size: 12px; }
 }
+
+/* Motivo de una acción de la barra del listado: separado del título que sigue. */
+.form-accion-hint { margin-bottom: 16px; }
 
 /* --- Confirmación de reemplazo del adjunto --- */
 .form-adjunto-confirmacion {

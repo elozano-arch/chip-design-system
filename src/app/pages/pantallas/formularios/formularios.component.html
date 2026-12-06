@@ -238,16 +238,27 @@
              Los tooltips van en el <span>: PrimeNG inhabilita los eventos del
              botón deshabilitado y el motivo no se vería nunca. -->
         <div class="form-wizard__actions-bar" role="toolbar" aria-label="Acciones globales sobre los formularios seleccionados">
-          <!-- Botón estándar de exportación (HU-FOR-006): CSV, PDF y TXT con su ayuda. -->
-          <app-boton-descargar ariaLabel="Exportar los formularios seleccionados en distintos formatos"
-            [disabled]="!canExport" [disabledReason]="exportarTooltip"
-            (formato)="confirmExport($event)" />
+          <!-- Botón estándar de exportación (HU-FOR-006): CSV y TXT con su ayuda. -->
+          @if (hasPermission('exportar')) {
+            <app-boton-descargar ariaLabel="Exportar los formularios seleccionados en distintos formatos"
+              [disabled]="!canExport" [disabledReason]="exportarTooltip"
+              (formato)="confirmExport($event)" />
+          }
           <span [pTooltip]="validarTooltip" tooltipPosition="top">
             <p-button label="Validar formulario" icon="pi pi-check-circle"
               [disabled]="!canValidate"
               (onClick)="confirmValidation()" />
           </span>
         </div>
+
+        <!-- Motivo de Exportar inactivo: tooltip en el botón y, además, visible
+             bajo la barra (el tooltip no lo alcanzan teclado ni tacto), como en
+             Enviar adjunto. Sin permiso el botón no se muestra y no hay línea. -->
+        @if (hasPermission('exportar') && exportarTooltip; as motivo) {
+          <p class="form-accion-hint" aria-live="polite">
+            <i class="pi pi-info-circle" aria-hidden="true"></i> {{ motivo }}
+          </p>
+        }
 
         <!-- Sub-sección: Listado de formularios -->
         <div class="form-wizard__subsection">
