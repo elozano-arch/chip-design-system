@@ -4,7 +4,7 @@
   [modal]="true"
   [draggable]="false"
   [closeOnEscape]="true"
-  [style]="{ width: '1000px', maxWidth: '95vw', maxHeight: '90vh' }"
+  [style]="{ width: '1100px', maxWidth: '95vw', maxHeight: '90vh' }"
   styleClass="dir-ent-dialog"
   closeAriaLabel="Cerrar directorio de entidades"
   header="Directorio de Entidades">
@@ -87,7 +87,7 @@
       @if (errorConsulta) {
         <div class="dir-ent__error">
           <p-message severity="error" styleClass="w-full"
-            text="No se pudo consultar las entidades. Los filtros se conservan; intente de nuevo." />
+            text="No se pudieron consultar las entidades. Los filtros se conservan; intente de nuevo." />
           <p-button label="Reintentar" icon="pi pi-refresh" [outlined]="true" severity="secondary"
             (onClick)="consultar()" />
         </div>
