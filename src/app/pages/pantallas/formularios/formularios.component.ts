@@ -340,6 +340,7 @@ export class FormulariosComponent implements OnDestroy {
   /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-034). */
   exportarFormularioAbierto(formato: DownloadFormatId) {
     if (!this.detalleAbierto) return;
+    if (!this.hasPermission('exportarInformacion')) { this.executeAction('exportarInformacion'); return; }
     this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando "${this.detalleAbierto.nombre}" en formato ${formato.toUpperCase()}...`, life: 4000 });
   }
 
@@ -1150,9 +1151,17 @@ export class FormulariosComponent implements OnDestroy {
     { key: 'validar', label: 'Validar selección', icon: 'pi pi-check-circle', enabled: true },
   ];
 
+  /**
+   * Acciones dentro de Ver información. Exportar desde aquí es un permiso
+   * distinto del Exportar del listado (opción hija de Ver información).
+   */
+  accionesVerInformacion: AccionPermiso[] = [
+    { key: 'exportarInformacion', label: 'Exportar información', icon: 'pi pi-download', enabled: true },
+  ];
+
   /** Compatibilidad: lista plana usada en lugares que aún la consumen. */
   get acciones(): AccionPermiso[] {
-    return [...this.accionesGlobales, ...this.accionesSeleccion];
+    return [...this.accionesGlobales, ...this.accionesSeleccion, ...this.accionesVerInformacion];
   }
 
   // ── Panel contextual activo ──

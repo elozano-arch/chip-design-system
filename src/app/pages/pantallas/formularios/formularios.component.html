@@ -423,7 +423,7 @@
             </button>
           </h2>
           <!-- Botón estándar de exportación (HU-FOR-006) para el formulario abierto (HU-FOR-034). -->
-          @if (hasPermission('exportar')) {
+          @if (hasPermission('exportarInformacion')) {
             <app-boton-descargar ariaLabel="Exportar la información de este formulario en distintos formatos"
               (formato)="exportarFormularioAbierto($event)" />
           }
