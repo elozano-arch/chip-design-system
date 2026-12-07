@@ -343,8 +343,8 @@ export class FormulariosComponent implements OnDestroy {
     });
     this.cerrarDetalle();
   }
-  /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-034). */
-  /** El formulario abierto en Ver información tiene información almacenada (HU-FOR-034, escenario 7). */
+  /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-006). */
+  /** El formulario abierto en Ver información tiene información almacenada (HU-FOR-006, escenario 7). */
   get detalleTieneInformacion(): boolean {
     return !!this.detalleAbierto && tieneInformacion(this.detalleAbierto.etapa, this.detalleAbierto.estado);
   }
@@ -359,8 +359,8 @@ export class FormulariosComponent implements OnDestroy {
   readonly exportacion = inject(ExportacionService);
 
   /**
-   * Exportación de formularios (HU-FOR-034, listado y Ver información): la
-   * capa de carga y el bloqueo los da ExportacionService (HU-FOR-006); al
+   * Exportación de formularios (HU-FOR-006, listado y Ver información): la
+   * capa de carga y el bloqueo los da ExportacionService (HU-FOR-034); al
    * terminar, el mensaje indica el formato y cada formulario con su número de
    * registros.
    */
@@ -2345,7 +2345,7 @@ export class FormulariosComponent implements OnDestroy {
     });
   }
 
-  /** Formato elegido en el botón estándar de exportación (HU-FOR-006). */
+  /** Formato elegido en el botón estándar de exportación (HU-FOR-034). */
   confirmExport(formato: DownloadFormatId) {
     void this.exportarFormularios([...this.selectedFormularios], formato);
   }

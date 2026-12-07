@@ -511,12 +511,12 @@ export class HistoricoEnviosComponent {
 
   detalleRow: HistoricoRow | null = null;
 
-  /** Exportar el formulario enviado que se está consultando (HU-FOR-034). */
+  /** Exportar el formulario enviado que se está consultando (HU-FOR-037). */
   readonly exportacion = inject(ExportacionService);
 
   /**
    * Exportar el formulario enviado (HU-FOR-037): capa de carga y bloqueo de
-   * ExportacionService (HU-FOR-006); al terminar, el mensaje indica el formato
+   * ExportacionService (HU-FOR-034); al terminar, el mensaje indica el formato
    * y el formulario con su número de registros.
    */
   async exportarDetalle(row: HistoricoRow, formato: DownloadFormatId): Promise<void> {

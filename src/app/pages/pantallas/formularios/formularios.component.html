@@ -219,7 +219,7 @@
         <!-- Demostración del listado: qué acción se simula y con qué caso, con
              el mismo formato que la del paso Envíos. Flujo completo deja todos
              los formularios en 2-A; Exportar elige duración y resultado de la
-             exportación (HU-FOR-006). -->
+             exportación (HU-FOR-034). -->
         <div class="form-wizard__demo-switch form-wizard__demo-switch--doble"
           role="group" aria-label="Simulación de escenarios del listado">
           <span class="form-wizard__demo-title">
@@ -248,7 +248,7 @@
              Los tooltips van en el <span>: PrimeNG inhabilita los eventos del
              botón deshabilitado y el motivo no se vería nunca. -->
         <div class="form-wizard__actions-bar" role="toolbar" aria-label="Acciones globales sobre los formularios seleccionados">
-          <!-- Botón estándar de exportación (HU-FOR-006): CSV y TXT con su ayuda. -->
+          <!-- Botón estándar de exportación (HU-FOR-034): CSV y TXT con su ayuda. -->
           @if (hasPermission('exportar')) {
             <app-boton-descargar ariaLabel="Exportar los formularios seleccionados en distintos formatos"
               [disabled]="!canExport" [disabledReason]="exportarTooltip"
@@ -457,14 +457,14 @@
               <i class="pi pi-info-circle" aria-hidden="true"></i>
             </button>
           </h2>
-          <!-- Botón estándar de exportación (HU-FOR-006) para el formulario abierto (HU-FOR-034). -->
+          <!-- Botón estándar de exportación (HU-FOR-034) para el formulario abierto (HU-FOR-006). -->
           @if (hasPermission('exportarInformacion')) {
             <app-boton-descargar ariaLabel="Exportar la información de este formulario en distintos formatos"
               [disabled]="!detalleTieneInformacion" [disabledReason]="motivoSinInformacion"
               (formato)="exportarFormularioAbierto($event)" />
           }
         </header>
-        <!-- HU-FOR-034, escenario 7: sin información almacenada no hay qué
+        <!-- HU-FOR-006, escenario 7: sin información almacenada no hay qué
              exportar. El motivo va visible (el tooltip no lo alcanzan teclado
              ni tacto); con el primer valor almacenado Exportar se habilita. -->
         @if (hasPermission('exportarInformacion') && !detalleTieneInformacion) {
@@ -1160,5 +1160,5 @@
 
 </div>
 
-<!-- Capa de carga de la exportación (HU-FOR-006). -->
+<!-- Capa de carga de la exportación (HU-FOR-034). -->
 <app-capa-exportacion />

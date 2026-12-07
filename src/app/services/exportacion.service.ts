@@ -6,7 +6,7 @@ export type EscenarioExportacion = 'rapida' | 'lenta' | 'error';
 export type ResultadoExportacion = 'ok' | 'error';
 
 /**
- * Exportación en curso, común a todos los puntos de exportación (HU-FOR-006).
+ * Exportación en curso, común a todos los puntos de exportación (HU-FOR-034).
  *
  * Cada punto llama a `exportar()` con el formato elegido en
  * `<app-boton-descargar>` y, con el resultado, muestra su propio mensaje final
@@ -23,7 +23,7 @@ export type ResultadoExportacion = 'ok' | 'error';
  */
 @Injectable({ providedIn: 'root' })
 export class ExportacionService {
-  /** Tiempo desde el que se muestra la capa de carga (HU-FOR-006). */
+  /** Tiempo desde el que se muestra la capa de carga (HU-FOR-034). */
   static readonly UMBRAL_CAPA_MS = 2000;
 
   private readonly DURACION: Readonly<Record<EscenarioExportacion, number>> = {
