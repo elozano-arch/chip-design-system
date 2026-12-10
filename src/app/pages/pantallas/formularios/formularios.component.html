@@ -1038,6 +1038,47 @@
   <!-- ============================================================= -->
   <!-- DIÁLOGO: ENTIDAD AGREGADORA SIN ENTIDADES (Alerta 2)           -->
   <!-- ============================================================= -->
+  <!-- Elección de la información a exportar desde Ver información en un
+       formulario con segmentos (HU-FOR-006, escenarios 8, 10 y 11). Ninguna
+       opción viene marcada; Cancelar no genera archivo. -->
+  <p-dialog
+    [visible]="eleccionVisible"
+    (visibleChange)="$event === false && cancelarEleccion()"
+    [modal]="true"
+    [draggable]="false"
+    [closeOnEscape]="true"
+    [style]="{ width: '520px', maxWidth: '95vw' }"
+    header="¿Qué información desea exportar?">
+    <fieldset class="eleccion-exportar">
+      <legend class="eleccion-exportar__leyenda">{{ detalleAbierto?.nombre }}</legend>
+      <div class="eleccion-exportar__opcion">
+        <p-radiobutton name="alcance-exportar" value="todo" [(ngModel)]="eleccionAlcance" inputId="alcance-todo"
+          ariaLabelledBy="alcance-todo-label" />
+        <label for="alcance-todo" id="alcance-todo-label">
+          <span class="eleccion-exportar__titulo">Todo el formulario</span>
+          <span class="eleccion-exportar__ayuda">Incluye la información de todos los valores de {{ detalleSegmentacion?.variable?.toLowerCase() }}.</span>
+        </label>
+      </div>
+      <div class="eleccion-exportar__opcion">
+        <p-radiobutton name="alcance-exportar" value="segmento" [(ngModel)]="eleccionAlcance" inputId="alcance-segmento"
+          ariaLabelledBy="alcance-segmento-label" />
+        <label for="alcance-segmento" id="alcance-segmento-label">
+          <span class="eleccion-exportar__titulo">Solo {{ etiquetaSegmento }}</span>
+          <span class="eleccion-exportar__aviso">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            Al importar este archivo se reemplaza toda la información del formulario.
+          </span>
+        </label>
+      </div>
+    </fieldset>
+    <ng-template #footer>
+      <p-button label="Cancelar" icon="pi pi-times" [text]="true" severity="secondary"
+        (onClick)="cancelarEleccion()" />
+      <p-button label="Exportar" icon="pi pi-download" [disabled]="!eleccionAlcance"
+        (onClick)="confirmarEleccion()" />
+    </ng-template>
+  </p-dialog>
+
   <p-dialog
     [visible]="showAgregadoraDialog"
     (visibleChange)="$event === false && cancelarEnvioAgregadora()"

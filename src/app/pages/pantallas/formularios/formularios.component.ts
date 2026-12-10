@@ -20,6 +20,7 @@ import { MenuModule } from 'primeng/menu';
 import { ChipModule } from 'primeng/chip';
 import { StepperModule } from 'primeng/stepper';
 import { DialogModule } from 'primeng/dialog';
+import { RadioButtonModule } from 'primeng/radiobutton';
 import { PaginatorModule } from 'primeng/paginator';
 import { TextareaModule } from 'primeng/textarea';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -205,6 +206,7 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
     ChipModule,
     StepperModule,
     DialogModule,
+    RadioButtonModule,
     PaginatorModule,
     TextareaModule,
     SkeletonModule,
@@ -403,9 +405,38 @@ export class FormulariosComponent implements OnDestroy {
 
   exportarFormularioAbierto(formato: DownloadFormatId) {
     if (!this.detalleAbierto || !this.detalleExportable) return;
+    if (this.detalleSegmentacion) {
+      // HU-FOR-006, escenarios 10 y 11: con segmentos se elige qué exportar.
+      this.eleccionFormato = formato;
+      this.eleccionAlcance = null;
+      this.eleccionVisible = true;
+      return;
+    }
+    void this.exportarFormularios([this.detalleAbierto], formato);
+  }
+
+  /** Elección entre todo el formulario y el segmento filtrado (HU-FOR-006, escenarios 8, 10 y 11). */
+  eleccionVisible = false;
+  eleccionAlcance: 'todo' | 'segmento' | null = null;
+  private eleccionFormato: DownloadFormatId | null = null;
+
+  get etiquetaSegmento(): string {
     const seg = this.detalleSegmentacion;
-    void this.exportarFormularios([this.detalleAbierto], formato,
-      seg ? `${seg.variable}: ${this.detalleSegmento}` : undefined);
+    return seg ? `${seg.variable}: ${this.detalleSegmento}` : '';
+  }
+
+  confirmarEleccion() {
+    if (!this.detalleAbierto || !this.eleccionAlcance || !this.eleccionFormato) return;
+    const formato = this.eleccionFormato;
+    const segmento = this.eleccionAlcance === 'segmento' ? this.etiquetaSegmento : undefined;
+    this.cancelarEleccion();
+    void this.exportarFormularios([this.detalleAbierto], formato, segmento);
+  }
+
+  cancelarEleccion() {
+    this.eleccionVisible = false;
+    this.eleccionAlcance = null;
+    this.eleccionFormato = null;
   }
 
   readonly exportacion = inject(ExportacionService);
@@ -421,7 +452,7 @@ export class FormulariosComponent implements OnDestroy {
     const resultado = await this.exportacion.exportar(formato);
     if (resultado === 'ok') {
       const detalle = forms.map(f => segmento
-        ? `${f.nombre} (${segmento}): ${registrosExportados(f.nombre + segmento)} registros`
+        ? `${f.nombre} (${segmento}): ${Math.ceil(registrosExportados(f.nombre) * 0.6)} registros`
         : `${f.nombre}: ${registrosExportados(f.nombre)} registros`).join(' · ');
       this.messageService.add({ severity: 'success', summary: 'Exportación completada',
         detail: `El archivo ${formato.toUpperCase()} se generó correctamente. ${detalle}.`, life: 6000 });
