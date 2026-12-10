@@ -1064,10 +1064,12 @@
           ariaLabelledBy="alcance-segmento-label" />
         <label for="alcance-segmento" id="alcance-segmento-label">
           <span class="eleccion-exportar__titulo">Solo {{ etiquetaSegmento }}</span>
-          <span class="eleccion-exportar__aviso">
-            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-            Al importar este archivo se reemplaza toda la información del formulario.
-          </span>
+          @if (eleccionFormato === 'txt') {
+            <span class="eleccion-exportar__aviso">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              Al importar este archivo se reemplaza toda la información del formulario.
+            </span>
+          }
         </label>
       </div>
     </fieldset>

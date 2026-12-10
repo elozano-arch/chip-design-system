@@ -418,7 +418,8 @@ export class FormulariosComponent implements OnDestroy {
   /** Elección entre todo el formulario y el segmento filtrado (HU-FOR-006, escenarios 8, 10 y 11). */
   eleccionVisible = false;
   eleccionAlcance: 'todo' | 'segmento' | null = null;
-  private eleccionFormato: DownloadFormatId | null = null;
+  /** Formato elegido; el aviso de reemplazo solo aplica al TXT (el CSV no se importa). */
+  eleccionFormato: DownloadFormatId | null = null;
 
   get etiquetaSegmento(): string {
     const seg = this.detalleSegmentacion;
