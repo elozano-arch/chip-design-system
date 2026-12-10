@@ -460,21 +460,39 @@
           <!-- Botón estándar de exportación (HU-FOR-034) para el formulario abierto (HU-FOR-006). -->
           @if (hasPermission('exportarInformacion')) {
             <app-boton-descargar ariaLabel="Exportar la información de este formulario en distintos formatos"
-              [disabled]="!detalleTieneInformacion" [disabledReason]="motivoSinInformacion"
+              [disabled]="!detalleExportable" [disabledReason]="motivoExportarDetalle"
               (formato)="exportarFormularioAbierto($event)" />
           }
         </header>
-        <!-- HU-FOR-006, escenario 7: sin información almacenada no hay qué
-             exportar. El motivo va visible (el tooltip no lo alcanzan teclado
-             ni tacto); con el primer valor almacenado Exportar se habilita. -->
-        @if (hasPermission('exportarInformacion') && !detalleTieneInformacion) {
+        <!-- Filtro de segmento (HU-FOR-006, escenarios 8 y 9): obligatorio en
+             los formularios con segmentos; lo define la HU de Ver información,
+             aquí es apoyo de la demostración. Se exporta solo lo filtrado. -->
+        @if (detalleSegmentacion; as seg) {
+          <div class="chip-filters__field detalle-segmento">
+            <label for="detalle-segmento">{{ seg.variable }} <span class="field-required" aria-hidden="true">*</span></label>
+            <p-select inputId="detalle-segmento" [options]="seg.opciones" optionLabel="label" optionValue="value"
+              [(ngModel)]="detalleSegmento" placeholder="Seleccione {{ seg.variable.toLowerCase() }}"
+              appendTo="body" aria-required="true" />
+          </div>
+        }
+        <!-- HU-FOR-006, escenarios 7 y 9: sin información almacenada, o sin un
+             segmento con registros, no hay qué exportar. El motivo va visible
+             (el tooltip no lo alcanzan teclado ni tacto). -->
+        @if (hasPermission('exportarInformacion') && !detalleExportable) {
           <p class="form-accion-hint" aria-live="polite">
-            <i class="pi pi-info-circle" aria-hidden="true"></i> {{ motivoSinInformacion }}
+            <i class="pi pi-info-circle" aria-hidden="true"></i> {{ motivoExportarDetalle }}
           </p>
         }
-        <app-registro-manual [formulario]="detalleAbierto" [soloLectura]="true"
-          (volver)="cerrarDetalle()"
-          (validar)="validarFormularioActual()" />
+        @if (!detalleSegmentacion || detalleSegmentoConRegistros) {
+          <app-registro-manual [formulario]="detalleAbierto" [soloLectura]="true"
+            (volver)="cerrarDetalle()"
+            (validar)="validarFormularioActual()" />
+        } @else {
+          <div class="detalle-segmento__vacio">
+            <p-button label="Volver al listado" icon="pi pi-arrow-left" [text]="true" severity="secondary"
+              (onClick)="cerrarDetalle()" />
+          </div>
+        }
       </section>
     }
 

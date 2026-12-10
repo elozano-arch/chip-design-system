@@ -88,6 +88,23 @@ interface Formulario {
   ultimaModificacion: string;
 }
 
+/** Filtro de segmento de un formulario en Ver información (solo demostración). */
+interface SegmentacionDemo {
+  variable: string;
+  opciones: { label: string; value: string; registros: boolean }[];
+}
+
+/** Formularios de la demostración que tienen segmentos, por nombre. */
+const SEGMENTACION_DEMO: Record<string, SegmentacionDemo> = {
+  'Flujo de Efectivo': {
+    variable: 'Tipo de persona',
+    opciones: [
+      { label: 'Natural', value: 'Natural', registros: true },
+      { label: 'Corriente', value: 'Corriente', registros: false },
+    ],
+  },
+};
+
 interface AccionPermiso {
   key: string;
   label: string;
@@ -311,6 +328,7 @@ export class FormulariosComponent implements OnDestroy {
     this.controlEnvioAbierto = false;
     this.protocoloAbierto = null;
     this.detalleAbierto = form;
+    this.detalleSegmento = null;
     // En el wizard de 3 pasos, abrir un formulario NO cambia de paso:
     // el registro manual vive dentro del paso "Formularios" (step 1).
     queueMicrotask(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
@@ -351,9 +369,43 @@ export class FormulariosComponent implements OnDestroy {
 
   readonly motivoSinInformacion = 'El formulario no tiene información almacenada para exportar';
 
+  /**
+   * Filtro de segmento de Ver información (HU-FOR-006, escenarios 8 y 9). Lo
+   * define la HU de Ver información, aún sin elaborar: aquí es solo apoyo de
+   * la demostración. Obligatorio para ver la información; se exporta solo el
+   * segmento filtrado.
+   */
+  detalleSegmento: string | null = null;
+
+  get detalleSegmentacion(): SegmentacionDemo | null {
+    return this.detalleAbierto ? SEGMENTACION_DEMO[this.detalleAbierto.nombre] ?? null : null;
+  }
+
+  /** La opción elegida en el filtro de segmento tiene registros. */
+  get detalleSegmentoConRegistros(): boolean {
+    const seg = this.detalleSegmentacion;
+    return !seg || seg.opciones.some(o => o.value === this.detalleSegmento && o.registros);
+  }
+
+  /** Exportar de Ver información: información almacenada y, con segmentos, un segmento con registros. */
+  get detalleExportable(): boolean {
+    return this.detalleTieneInformacion && this.detalleSegmentoConRegistros;
+  }
+
+  get motivoExportarDetalle(): string {
+    if (!this.detalleTieneInformacion) return this.motivoSinInformacion;
+    const seg = this.detalleSegmentacion;
+    if (seg && !this.detalleSegmento) {
+      return `Seleccione un ${seg.variable.toLowerCase()} para ver y exportar la información`;
+    }
+    return `El ${seg?.variable.toLowerCase()} seleccionado no tiene registros para exportar`;
+  }
+
   exportarFormularioAbierto(formato: DownloadFormatId) {
-    if (!this.detalleAbierto || !this.detalleTieneInformacion) return;
-    void this.exportarFormularios([this.detalleAbierto], formato);
+    if (!this.detalleAbierto || !this.detalleExportable) return;
+    const seg = this.detalleSegmentacion;
+    void this.exportarFormularios([this.detalleAbierto], formato,
+      seg ? `${seg.variable}: ${this.detalleSegmento}` : undefined);
   }
 
   readonly exportacion = inject(ExportacionService);
@@ -364,10 +416,13 @@ export class FormulariosComponent implements OnDestroy {
    * terminar, el mensaje indica el formato y cada formulario con su número de
    * registros.
    */
-  private async exportarFormularios(forms: readonly Formulario[], formato: DownloadFormatId): Promise<void> {
+  private async exportarFormularios(forms: readonly Formulario[], formato: DownloadFormatId,
+    segmento?: string): Promise<void> {
     const resultado = await this.exportacion.exportar(formato);
     if (resultado === 'ok') {
-      const detalle = forms.map(f => `${f.nombre}: ${registrosExportados(f.nombre)} registros`).join(' · ');
+      const detalle = forms.map(f => segmento
+        ? `${f.nombre} (${segmento}): ${registrosExportados(f.nombre + segmento)} registros`
+        : `${f.nombre}: ${registrosExportados(f.nombre)} registros`).join(' · ');
       this.messageService.add({ severity: 'success', summary: 'Exportación completada',
         detail: `El archivo ${formato.toUpperCase()} se generó correctamente. ${detalle}.`, life: 6000 });
     } else if (resultado === 'error') {
@@ -378,6 +433,7 @@ export class FormulariosComponent implements OnDestroy {
 
   cerrarDetalle() {
     this.detalleAbierto = null;
+    this.detalleSegmento = null;
     // En el wizard de 3 pasos, el listado y el registro manual viven en
     // el mismo paso (Formularios). Cerrar el detalle sólo limpia el estado;
     // el step se mantiene en 1.

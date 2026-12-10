@@ -1472,6 +1472,12 @@
   > i { font-size: 12px; }
 }
 
+/* --- Filtro de segmento de Ver información (HU-FOR-006, escenarios 8 y 9) --- */
+.detalle-segmento {
+  max-width: 320px;
+  margin-bottom: 16px;
+}
+
 /* Motivo de una acción de la barra del listado: separado del título que sigue. */
 .form-accion-hint { margin-bottom: 16px; }
 
