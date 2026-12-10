@@ -58,7 +58,7 @@ import { AppBreadcrumbComponent } from '../../../components/app-breadcrumb/app-b
 import { BotonDescargarComponent, DownloadFormatId } from '../../../components/boton-descargar/boton-descargar.component';
 import { CapaExportacionComponent } from '../../../components/capa-exportacion/capa-exportacion.component';
 import { ExportacionService, EscenarioExportacion } from '../../../services/exportacion.service';
-import { MENSAJE_ERROR_EXPORTACION, registrosExportados } from './exportacion-formularios';
+import { MENSAJE_ERROR_EXPORTACION, registrosExportados, registrosSegmento, SEGMENTACION_DEMO, SegmentacionDemo } from './exportacion-formularios';
 import { ProtocoloImportacionComponent } from './protocolo-importacion/protocolo-importacion.component';
 import { RegistroManualComponent } from './registro-manual/registro-manual.component';
 import {
@@ -88,23 +88,6 @@ interface Formulario {
   estado: EstadoId | null;
   ultimaModificacion: string;
 }
-
-/** Filtro de segmento de un formulario en Ver información (solo demostración). */
-interface SegmentacionDemo {
-  variable: string;
-  opciones: { label: string; value: string; registros: boolean }[];
-}
-
-/** Formularios de la demostración que tienen segmentos, por nombre. */
-const SEGMENTACION_DEMO: Record<string, SegmentacionDemo> = {
-  'Flujo de Efectivo': {
-    variable: 'Tipo de persona',
-    opciones: [
-      { label: 'Natural', value: 'Natural', registros: true },
-      { label: 'Corriente', value: 'Corriente', registros: false },
-    ],
-  },
-};
 
 interface AccionPermiso {
   key: string;
@@ -453,7 +436,7 @@ export class FormulariosComponent implements OnDestroy {
     const resultado = await this.exportacion.exportar(formato);
     if (resultado === 'ok') {
       const detalle = forms.map(f => segmento
-        ? `${f.nombre} (${segmento}): ${Math.ceil(registrosExportados(f.nombre) * 0.6)} registros`
+        ? `${f.nombre} (${segmento}): ${registrosSegmento(f.nombre)} registros`
         : `${f.nombre}: ${registrosExportados(f.nombre)} registros`).join(' · ');
       this.messageService.add({ severity: 'success', summary: 'Exportación completada',
         detail: `El archivo ${formato.toUpperCase()} se generó correctamente. ${detalle}.`, life: 6000 });

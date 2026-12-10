@@ -414,3 +414,73 @@
   color: var(--chip-grey-600);
   white-space: normal;
 }
+
+/* --- Motivo de Exportar no disponible (HU-FOR-037, escenario 7) --- */
+.form-accion-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--chip-grey-600);
+
+  > i { font-size: 12px; }
+}
+
+/* --- Filtro de segmento del detalle (HU-FOR-037, escenarios 6 y 7) --- */
+.detalle-segmento {
+  max-width: 320px;
+  margin-bottom: 16px;
+}
+
+/* --- Elección de la información a exportar (HU-FOR-037, escenarios 8 y 9; igual a HU-FOR-034) --- */
+.eleccion-exportar {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.eleccion-exportar__leyenda {
+  margin-bottom: 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--chip-grey-600);
+}
+.eleccion-exportar__opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  > label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    cursor: pointer;
+  }
+}
+.eleccion-exportar__titulo {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+.eleccion-exportar__ayuda,
+.eleccion-exportar__aviso {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--chip-grey-600);
+}
+.eleccion-exportar__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--chip-bg-corn-silk);
+  color: var(--chip-grey-800);
+
+  > i { margin-top: 2px; }
+}

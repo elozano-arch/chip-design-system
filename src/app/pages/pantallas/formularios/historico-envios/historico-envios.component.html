@@ -48,6 +48,7 @@
       </h2>
       <!-- Botón estándar de exportación (HU-FOR-006): exporta el formulario enviado (HU-FOR-037). -->
       <app-boton-descargar ariaLabel="Exportar la información enviada de este formulario en distintos formatos"
+        [disabled]="!detalleExportable" [disabledReason]="motivoExportarDetalle"
         (formato)="exportarDetalle(d, $event)" />
     </header>
 
@@ -64,6 +65,26 @@
         [icon]="d.tipo === 'Categoría' ? 'pi pi-folder' : 'pi pi-file'" />
     </div>
 
+    <!-- Filtro de segmento (HU-FOR-037, escenarios 6 y 7): obligatorio en los
+         formularios con segmentos, como en Ver información (HU-FOR-034); lo
+         define la HU de la pantalla, aquí es apoyo de la demostración. -->
+    @if (detalleSegmentacion; as seg) {
+      <div class="chip-filters__field detalle-segmento">
+        <label for="hist-detalle-segmento">{{ seg.variable }} <span class="field-required" aria-hidden="true">*</span></label>
+        <p-select inputId="hist-detalle-segmento" [options]="seg.opciones" optionLabel="label" optionValue="value"
+          [(ngModel)]="detalleSegmento" placeholder="Seleccione {{ seg.variable.toLowerCase() }}"
+          appendTo="body" aria-required="true" />
+      </div>
+    }
+    <!-- Sin un segmento con registros no hay qué exportar. El motivo va
+         visible (el tooltip no lo alcanzan teclado ni tacto). -->
+    @if (!detalleExportable) {
+      <p class="form-accion-hint" aria-live="polite">
+        <i class="pi pi-info-circle" aria-hidden="true"></i> {{ motivoExportarDetalle }}
+      </p>
+    }
+
+    @if (detalleSegmentoConRegistros) {
     <app-tree-table
       [nodos]="arbolDetalle"
       [columnasFijas]="columnasFijasDetalle"
@@ -72,6 +93,7 @@
       [searchable]="true"
       [pageable]="true"
       [columnPager]="true" />
+    }
   </section>
   } @else {
 
@@ -351,6 +373,50 @@
     (seleccionar)="onEntidadSeleccionada($event)" />
 
 </div>
+
+<!-- Elección de la información a exportar del formulario enviado con
+     segmentos (HU-FOR-037, escenarios 6, 8 y 9). Ninguna opción viene
+     marcada; Cancelar no genera archivo. -->
+<p-dialog
+  [visible]="eleccionVisible"
+  (visibleChange)="$event === false && cancelarEleccion()"
+  [modal]="true"
+  [draggable]="false"
+  [closeOnEscape]="true"
+  closeAriaLabel="Cerrar"
+  [style]="{ width: '520px', maxWidth: '95vw' }"
+  header="¿Qué información desea exportar?">
+  <fieldset class="eleccion-exportar">
+    <legend class="eleccion-exportar__leyenda">{{ detalleRow?.formulario }}</legend>
+    <div class="eleccion-exportar__opcion">
+      <p-radiobutton name="hist-alcance-exportar" value="todo" [(ngModel)]="eleccionAlcance" inputId="hist-alcance-todo"
+        ariaLabelledBy="hist-alcance-todo-label" />
+      <label for="hist-alcance-todo" id="hist-alcance-todo-label">
+        <span class="eleccion-exportar__titulo">Todo el formulario</span>
+        <span class="eleccion-exportar__ayuda">Incluye la información enviada de todos los valores de {{ detalleSegmentacion?.variable?.toLowerCase() }}.</span>
+      </label>
+    </div>
+    <div class="eleccion-exportar__opcion">
+      <p-radiobutton name="hist-alcance-exportar" value="segmento" [(ngModel)]="eleccionAlcance" inputId="hist-alcance-segmento"
+        ariaLabelledBy="hist-alcance-segmento-label" />
+      <label for="hist-alcance-segmento" id="hist-alcance-segmento-label">
+        <span class="eleccion-exportar__titulo">Solo {{ etiquetaSegmento }}</span>
+        @if (eleccionFormato === 'txt') {
+          <span class="eleccion-exportar__aviso">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            Al importar este archivo se reemplaza toda la información del formulario.
+          </span>
+        }
+      </label>
+    </div>
+  </fieldset>
+  <ng-template #footer>
+    <p-button label="Cancelar" icon="pi pi-times" [text]="true" severity="secondary"
+      (onClick)="cancelarEleccion()" />
+    <p-button label="Exportar" icon="pi pi-download" [disabled]="!eleccionAlcance"
+      (onClick)="confirmarEleccion()" />
+  </ng-template>
+</p-dialog>
 
 <!-- Capa de carga de la exportación (HU-FOR-006). -->
 <app-capa-exportacion />

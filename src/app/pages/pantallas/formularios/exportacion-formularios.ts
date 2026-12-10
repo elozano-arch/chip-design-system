@@ -15,3 +15,29 @@ export function registrosExportados(nombre: string): number {
   for (const c of nombre) h = (h * 31 + c.charCodeAt(0)) % 9973;
   return 5 + (h % 240);
 }
+
+/** Registros simulados de un segmento: menos que los del formulario completo. */
+export function registrosSegmento(nombre: string): number {
+  return Math.ceil(registrosExportados(nombre) * 0.6);
+}
+
+/**
+ * Filtro de segmento de un formulario (solo demostración): obligatorio para
+ * ver la información en Ver información (HU-FOR-034) y en el detalle de
+ * Histórico de envíos (HU-FOR-037).
+ */
+export interface SegmentacionDemo {
+  variable: string;
+  opciones: { label: string; value: string; registros: boolean }[];
+}
+
+/** Formularios de la demostración que tienen segmentos, por nombre. */
+export const SEGMENTACION_DEMO: Record<string, SegmentacionDemo> = {
+  'Flujo de Efectivo': {
+    variable: 'Tipo de persona',
+    opciones: [
+      { label: 'Natural', value: 'Natural', registros: true },
+      { label: 'Corriente', value: 'Corriente', registros: false },
+    ],
+  },
+};
