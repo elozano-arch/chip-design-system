@@ -130,7 +130,7 @@ const ACCIONES_SOLO_CONSULTA: readonly AccionFormulario[] = ['historial', 'proto
  * Ver información también: es la entrada a la edición de un formulario vacío.
  * Anticipa un cambio pendiente de HU-FOR-002 Listado de formularios (su matriz
  * vigente no lo habilita); en Ver información, Exportar queda inactivo mientras
- * no haya información almacenada (HU-FOR-006, escenario 7).
+ * no haya información almacenada (HU-FOR-034, escenario 7).
  */
 const ACCIONES_SIN_REGISTRO: readonly AccionFormulario[] = ['validar', 'protocolo', 'verInformacion'];
 

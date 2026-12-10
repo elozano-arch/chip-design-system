@@ -363,8 +363,8 @@ export class FormulariosComponent implements OnDestroy {
     });
     this.cerrarDetalle();
   }
-  /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-006). */
-  /** El formulario abierto en Ver información tiene información almacenada (HU-FOR-006, escenario 7). */
+  /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-034). */
+  /** El formulario abierto en Ver información tiene información almacenada (HU-FOR-034, escenario 7). */
   get detalleTieneInformacion(): boolean {
     return !!this.detalleAbierto && tieneInformacion(this.detalleAbierto.etapa, this.detalleAbierto.estado);
   }
@@ -372,7 +372,7 @@ export class FormulariosComponent implements OnDestroy {
   readonly motivoSinInformacion = 'El formulario no tiene información almacenada para exportar';
 
   /**
-   * Filtro de segmento de Ver información (HU-FOR-006, escenarios 8 y 9). Lo
+   * Filtro de segmento de Ver información (HU-FOR-034, escenarios 8 y 9). Lo
    * define la HU de Ver información, aún sin elaborar: aquí es solo apoyo de
    * la demostración. Obligatorio para ver la información; se exporta solo el
    * segmento filtrado.
@@ -406,7 +406,7 @@ export class FormulariosComponent implements OnDestroy {
   exportarFormularioAbierto(formato: DownloadFormatId) {
     if (!this.detalleAbierto || !this.detalleExportable) return;
     if (this.detalleSegmentacion) {
-      // HU-FOR-006, escenarios 10 y 11: con segmentos se elige qué exportar.
+      // HU-FOR-034, escenarios 10 y 11: con segmentos se elige qué exportar.
       this.eleccionFormato = formato;
       this.eleccionAlcance = null;
       this.eleccionVisible = true;
@@ -415,7 +415,7 @@ export class FormulariosComponent implements OnDestroy {
     void this.exportarFormularios([this.detalleAbierto], formato);
   }
 
-  /** Elección entre todo el formulario y el segmento filtrado (HU-FOR-006, escenarios 8, 10 y 11). */
+  /** Elección entre todo el formulario y el segmento filtrado (HU-FOR-034, escenarios 8, 10 y 11). */
   eleccionVisible = false;
   eleccionAlcance: 'todo' | 'segmento' | null = null;
   /** Formato elegido; el aviso de reemplazo solo aplica al TXT (el CSV no se importa). */
@@ -443,8 +443,8 @@ export class FormulariosComponent implements OnDestroy {
   readonly exportacion = inject(ExportacionService);
 
   /**
-   * Exportación de formularios (HU-FOR-006, listado y Ver información): la
-   * capa de carga y el bloqueo los da ExportacionService (HU-FOR-034); al
+   * Exportación de formularios (HU-FOR-034, listado y Ver información): la
+   * capa de carga y el bloqueo los da ExportacionService (HU-FOR-006); al
    * terminar, el mensaje indica el formato y cada formulario con su número de
    * registros.
    */
@@ -2433,7 +2433,7 @@ export class FormulariosComponent implements OnDestroy {
     });
   }
 
-  /** Formato elegido en el botón estándar de exportación (HU-FOR-034). */
+  /** Formato elegido en el botón estándar de exportación (HU-FOR-006). */
   confirmExport(formato: DownloadFormatId) {
     void this.exportarFormularios([...this.selectedFormularios], formato);
   }

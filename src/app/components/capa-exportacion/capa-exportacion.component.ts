@@ -4,11 +4,11 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ExportacionService } from '../../services/exportacion.service';
 
 /**
- * Capa de carga de la exportación (HU-FOR-034): bloquea la vista mientras el
+ * Capa de carga de la exportación (HU-FOR-006): bloquea la vista mientras el
  * archivo se genera, cuando la generación pasa de 2 s. Se pone una vez en
  * cada pantalla que exporta; el estado lo lleva `ExportacionService`.
  *
- * Bloqueo completo mientras la capa está activa (HU-FOR-034: no se admiten
+ * Bloqueo completo mientras la capa está activa (HU-FOR-006: no se admiten
  * otras acciones sobre la vista):
  * - PrimeNG pone la máscara en el <body>; la aplicación (`app-root`) queda
  *   `inert`, así que ni el ratón, ni el teclado, ni el cursor del lector de

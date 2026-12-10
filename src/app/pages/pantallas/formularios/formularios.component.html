@@ -219,7 +219,7 @@
         <!-- Demostración del listado: qué acción se simula y con qué caso, con
              el mismo formato que la del paso Envíos. Flujo completo deja todos
              los formularios en 2-A; Exportar elige duración y resultado de la
-             exportación (HU-FOR-034). -->
+             exportación (HU-FOR-006). -->
         <div class="form-wizard__demo-switch form-wizard__demo-switch--doble"
           role="group" aria-label="Simulación de escenarios del listado">
           <span class="form-wizard__demo-title">
@@ -248,7 +248,7 @@
              Los tooltips van en el <span>: PrimeNG inhabilita los eventos del
              botón deshabilitado y el motivo no se vería nunca. -->
         <div class="form-wizard__actions-bar" role="toolbar" aria-label="Acciones globales sobre los formularios seleccionados">
-          <!-- Botón estándar de exportación (HU-FOR-034): CSV y TXT con su ayuda. -->
+          <!-- Botón estándar de exportación (HU-FOR-006): CSV y TXT con su ayuda. -->
           @if (hasPermission('exportar')) {
             <app-boton-descargar ariaLabel="Exportar los formularios seleccionados en distintos formatos"
               [disabled]="!canExport" [disabledReason]="exportarTooltip"
@@ -457,14 +457,14 @@
               <i class="pi pi-info-circle" aria-hidden="true"></i>
             </button>
           </h2>
-          <!-- Botón estándar de exportación (HU-FOR-034) para el formulario abierto (HU-FOR-006). -->
+          <!-- Botón estándar de exportación (HU-FOR-006) para el formulario abierto (HU-FOR-034). -->
           @if (hasPermission('exportarInformacion')) {
             <app-boton-descargar ariaLabel="Exportar la información de este formulario en distintos formatos"
               [disabled]="!detalleExportable" [disabledReason]="motivoExportarDetalle"
               (formato)="exportarFormularioAbierto($event)" />
           }
         </header>
-        <!-- Filtro de segmento (HU-FOR-006, escenarios 8 y 9): obligatorio en
+        <!-- Filtro de segmento (HU-FOR-034, escenarios 8 y 9): obligatorio en
              los formularios con segmentos; lo define la HU de Ver información,
              aquí es apoyo de la demostración. Se exporta solo lo filtrado. -->
         @if (detalleSegmentacion; as seg) {
@@ -475,7 +475,7 @@
               appendTo="body" aria-required="true" />
           </div>
         }
-        <!-- HU-FOR-006, escenarios 7 y 9: sin información almacenada, o sin un
+        <!-- HU-FOR-034, escenarios 7 y 9: sin información almacenada, o sin un
              segmento con registros, no hay qué exportar. El motivo va visible
              (el tooltip no lo alcanzan teclado ni tacto). -->
         @if (hasPermission('exportarInformacion') && !detalleExportable) {
@@ -1039,7 +1039,7 @@
   <!-- DIÁLOGO: ENTIDAD AGREGADORA SIN ENTIDADES (Alerta 2)           -->
   <!-- ============================================================= -->
   <!-- Elección de la información a exportar desde Ver información en un
-       formulario con segmentos (HU-FOR-006, escenarios 8, 10 y 11). Ninguna
+       formulario con segmentos (HU-FOR-034, escenarios 8, 10 y 11). Ninguna
        opción viene marcada; Cancelar no genera archivo. -->
   <p-dialog
     [visible]="eleccionVisible"
@@ -1221,5 +1221,5 @@
 
 </div>
 
-<!-- Capa de carga de la exportación (HU-FOR-034). -->
+<!-- Capa de carga de la exportación (HU-FOR-006). -->
 <app-capa-exportacion />

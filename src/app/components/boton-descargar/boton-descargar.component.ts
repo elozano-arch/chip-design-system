@@ -5,7 +5,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { MenuItem } from 'primeng/api';
 import { ExportacionService } from '../../services/exportacion.service';
 
-/** Formatos del botón estándar de exportación (HU-FOR-034). */
+/** Formatos del botón estándar de exportación (HU-FOR-006). */
 export type DownloadFormatId = 'csv' | 'txt';
 
 interface DownloadFormat {
@@ -21,7 +21,7 @@ interface DownloadFormat {
 /**
  * Botón "Exportar" estándar del DS: un trigger con chevron que abre el menú
  * de los dos formatos (CSV y TXT), cada uno con su texto de ayuda.
- * Todos los puntos de exportación lo usan sin variantes (HU-FOR-034): no hay
+ * Todos los puntos de exportación lo usan sin variantes (HU-FOR-006): no hay
  * subconjuntos de formatos, ni Excel ni PDF.
  *
  * El label es "Exportar" y no "Descargar" por convención del DS: una descarga
@@ -52,7 +52,7 @@ export class BotonDescargarComponent {
 
   /**
    * Con una exportación en curso el botón no admite otra solicitud
-   * (HU-FOR-034), en cualquier punto: el estado es común a toda la aplicación.
+   * (HU-FOR-006), en cualquier punto: el estado es común a toda la aplicación.
    */
   private readonly exportacion = inject(ExportacionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

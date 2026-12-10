@@ -22,7 +22,7 @@ export class BotonesComponent {
   private readonly exportacion = inject(ExportacionService);
   private readonly messageService = inject(MessageService);
 
-  /** Demostración F6: comportamiento general de la exportación (HU-FOR-034). */
+  /** Demostración F6: comportamiento general de la exportación (HU-FOR-006). */
   async probarExportacion(formato: DownloadFormatId): Promise<void> {
     const resultado = await this.exportacion.exportar(formato);
     if (resultado === 'ok') {
