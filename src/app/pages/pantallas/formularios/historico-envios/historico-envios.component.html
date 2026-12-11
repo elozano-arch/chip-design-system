@@ -22,7 +22,23 @@
         [text]="true" severity="secondary" (onClick)="cerrarDetalle()" />
     </div>
 
-    <header class="form-wizard__panel-header">
+    <!-- Demostración de la exportación del formulario enviado (HU-FOR-037):
+         duración y resultado (HU-FOR-006), en la vista donde se exporta. -->
+    <div class="form-wizard__demo-switch form-wizard__demo-switch--doble"
+      role="group" aria-label="Simulación de la exportación">
+      <span class="form-wizard__demo-title">
+        <i class="pi pi-flag" aria-hidden="true"></i>
+        Demostración <span class="form-wizard__demo-tag">simulación</span>
+      </span>
+      <div class="form-wizard__demo-field">
+        <label for="hist-demo-exportacion">Exportación</label>
+        <p-select inputId="hist-demo-exportacion" [options]="exportacion.escenariosDemo"
+          [ngModel]="exportacion.escenarioDemo()" (ngModelChange)="exportacion.escenarioDemo.set($event)"
+          appendTo="body" styleClass="form-wizard__demo-select" />
+      </div>
+    </div>
+
+    <header class="form-wizard__panel-header hist-detalle__header">
       <h2>{{ d.formulario }}
         <button type="button" class="panel-help"
           pTooltip="Consulta de solo lectura del formulario aceptado: conceptos y sus variables por periodo. Use el paginador de columnas para ver los demás periodos y el buscador para ubicar un concepto."
@@ -30,6 +46,10 @@
           <i class="pi pi-info-circle" aria-hidden="true"></i>
         </button>
       </h2>
+      <!-- Botón estándar de exportación (HU-FOR-006): exporta el formulario enviado (HU-FOR-037). -->
+      <app-boton-descargar ariaLabel="Exportar la información enviada de este formulario en distintos formatos"
+        [disabled]="!detalleExportable" [disabledReason]="motivoExportarDetalle"
+        (formato)="exportarDetalle(d, $event)" />
     </header>
 
     <div class="hist-detalle__meta" role="group" aria-label="Contexto del formulario">
@@ -45,6 +65,26 @@
         [icon]="d.tipo === 'Categoría' ? 'pi pi-folder' : 'pi pi-file'" />
     </div>
 
+    <!-- Filtro de segmento (HU-FOR-037, escenarios 6 y 7): obligatorio en los
+         formularios con segmentos, como en Ver información (HU-FOR-034); lo
+         define la HU de la pantalla, aquí es apoyo de la demostración. -->
+    @if (detalleSegmentacion; as seg) {
+      <div class="chip-filters__field detalle-segmento">
+        <label for="hist-detalle-segmento">{{ seg.variable }} <span class="field-required" aria-hidden="true">*</span></label>
+        <p-select inputId="hist-detalle-segmento" [options]="seg.opciones" optionLabel="label" optionValue="value"
+          [(ngModel)]="detalleSegmento" placeholder="Seleccione {{ seg.variable.toLowerCase() }}"
+          appendTo="body" aria-required="true" />
+      </div>
+    }
+    <!-- Sin un segmento con registros no hay qué exportar. El motivo va
+         visible (el tooltip no lo alcanzan teclado ni tacto). -->
+    @if (!detalleExportable) {
+      <p class="form-accion-hint" aria-live="polite">
+        <i class="pi pi-info-circle" aria-hidden="true"></i> {{ motivoExportarDetalle }}
+      </p>
+    }
+
+    @if (detalleSegmentoConRegistros) {
     <app-tree-table
       [nodos]="arbolDetalle"
       [columnasFijas]="columnasFijasDetalle"
@@ -53,6 +93,7 @@
       [searchable]="true"
       [pageable]="true"
       [columnPager]="true" />
+    }
   </section>
   } @else {
 
@@ -87,14 +128,22 @@
       @if (!filtersCollapsed) {
         <div class="chip-filters__body" id="hist-filters-body">
 
-          <!-- Simulación de tipo de usuario (mock demo): dispara los 2 eventos de
-               resolución de entidad — Local (carga automática) vs A/C/E (directorio). -->
-          <div class="form-wizard__demo-switch" role="group" aria-label="Simulación de tipo de usuario">
-            <i class="pi pi-user" aria-hidden="true"></i>
-            <label for="hist-tipo-usuario">Tipo de usuario <span class="form-wizard__demo-tag">demostración</span></label>
-            <p-select inputId="hist-tipo-usuario" [options]="tiposUsuarioOptions"
-              [(ngModel)]="tipoUsuario" (onChange)="onTipoUsuarioChange()"
-              appendTo="body" styleClass="form-wizard__demo-select" />
+          <!-- Demostración (mock): tipo de usuario (dispara los 2 eventos de
+               resolución de entidad: Local carga automática, A/C/E directorio).
+               Mismo formato que la demostración del paso Envíos de Gestión. La
+               de la exportación va en el detalle, donde se exporta. -->
+          <div class="form-wizard__demo-switch form-wizard__demo-switch--doble"
+            role="group" aria-label="Simulación de escenarios">
+            <span class="form-wizard__demo-title">
+              <i class="pi pi-flag" aria-hidden="true"></i>
+              Demostración <span class="form-wizard__demo-tag">simulación</span>
+            </span>
+            <div class="form-wizard__demo-field">
+              <label for="hist-tipo-usuario">Tipo de usuario</label>
+              <p-select inputId="hist-tipo-usuario" [options]="tiposUsuarioOptions"
+                [(ngModel)]="tipoUsuario" (onChange)="onTipoUsuarioChange()"
+                appendTo="body" styleClass="form-wizard__demo-select" />
+            </div>
           </div>
 
           <!-- Alerta: entidad inactiva (sin categorías activas) -->
@@ -281,6 +330,9 @@
                   <i class="pi pi-file" aria-hidden="true"></i>
                   {{ row.formulario }}
                 </span>
+                @if (row.sinInformacion) {
+                  <span class="hist-sin-info">Sin información</span>
+                }
               }
             </td>
             <td class="hist-table__date">{{ fmtFecha(row.fechaEnvio) }}</td>
@@ -321,3 +373,50 @@
     (seleccionar)="onEntidadSeleccionada($event)" />
 
 </div>
+
+<!-- Elección de la información a exportar del formulario enviado con
+     segmentos (HU-FOR-037, escenarios 6, 8 y 9). Ninguna opción viene
+     marcada; Cancelar no genera archivo. -->
+<p-dialog
+  [visible]="eleccionVisible"
+  (visibleChange)="$event === false && cancelarEleccion()"
+  [modal]="true"
+  [draggable]="false"
+  [closeOnEscape]="true"
+  closeAriaLabel="Cerrar"
+  [style]="{ width: '520px', maxWidth: '95vw' }"
+  header="¿Qué información desea exportar?">
+  <fieldset class="eleccion-exportar">
+    <legend class="eleccion-exportar__leyenda">{{ detalleRow?.formulario }}</legend>
+    <div class="eleccion-exportar__opcion">
+      <p-radiobutton name="hist-alcance-exportar" value="todo" [(ngModel)]="eleccionAlcance" inputId="hist-alcance-todo"
+        ariaLabelledBy="hist-alcance-todo-label" />
+      <label for="hist-alcance-todo" id="hist-alcance-todo-label">
+        <span class="eleccion-exportar__titulo">Todo el formulario</span>
+        <span class="eleccion-exportar__ayuda">Incluye la información enviada de todos los valores de {{ detalleSegmentacion?.variable?.toLowerCase() }}.</span>
+      </label>
+    </div>
+    <div class="eleccion-exportar__opcion">
+      <p-radiobutton name="hist-alcance-exportar" value="segmento" [(ngModel)]="eleccionAlcance" inputId="hist-alcance-segmento"
+        ariaLabelledBy="hist-alcance-segmento-label" />
+      <label for="hist-alcance-segmento" id="hist-alcance-segmento-label">
+        <span class="eleccion-exportar__titulo">Solo {{ etiquetaSegmento }}</span>
+        @if (eleccionFormato === 'txt') {
+          <span class="eleccion-exportar__aviso">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            Al importar este archivo se reemplaza toda la información del formulario.
+          </span>
+        }
+      </label>
+    </div>
+  </fieldset>
+  <ng-template #footer>
+    <p-button label="Cancelar" icon="pi pi-times" [text]="true" severity="secondary"
+      (onClick)="cancelarEleccion()" />
+    <p-button label="Exportar" icon="pi pi-download" [disabled]="!eleccionAlcance"
+      (onClick)="confirmarEleccion()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Capa de carga de la exportación (HU-FOR-006). -->
+<app-capa-exportacion />

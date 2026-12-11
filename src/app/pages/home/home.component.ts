@@ -152,9 +152,8 @@ export class HomeComponent {
     { label: 'Guardar y enviar', icon: 'pi pi-send' },
   ];
   exportMenuItems: MenuItem[] = [
-    { label: 'Exportar PDF', icon: 'pi pi-file-pdf' },
-    { label: 'Exportar Excel', icon: 'pi pi-file-excel' },
     { label: 'Exportar CSV', icon: 'pi pi-file' },
+    { label: 'Exportar TXT', icon: 'pi pi-file' },
   ];
   menubarItems: MenuItem[] = [
     { label: 'Inicio', icon: 'pi pi-home' },

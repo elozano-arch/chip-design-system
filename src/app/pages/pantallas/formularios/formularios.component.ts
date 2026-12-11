@@ -20,6 +20,7 @@ import { MenuModule } from 'primeng/menu';
 import { ChipModule } from 'primeng/chip';
 import { StepperModule } from 'primeng/stepper';
 import { DialogModule } from 'primeng/dialog';
+import { RadioButtonModule } from 'primeng/radiobutton';
 import { PaginatorModule } from 'primeng/paginator';
 import { TextareaModule } from 'primeng/textarea';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -50,9 +51,14 @@ import {
   AccionFormulario,
   accionesDe,
   admiteAccion,
+  tieneInformacion,
 } from './catalogo-proceso';
 
 import { AppBreadcrumbComponent } from '../../../components/app-breadcrumb/app-breadcrumb.component';
+import { BotonDescargarComponent, DownloadFormatId } from '../../../components/boton-descargar/boton-descargar.component';
+import { CapaExportacionComponent } from '../../../components/capa-exportacion/capa-exportacion.component';
+import { ExportacionService, EscenarioExportacion } from '../../../services/exportacion.service';
+import { MENSAJE_ERROR_EXPORTACION, registrosExportados, registrosSegmento, SEGMENTACION_DEMO, SegmentacionDemo } from './exportacion-formularios';
 import { ProtocoloImportacionComponent } from './protocolo-importacion/protocolo-importacion.component';
 import { RegistroManualComponent } from './registro-manual/registro-manual.component';
 import {
@@ -163,6 +169,7 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
   selector: 'app-formularios',
   standalone: true,
   imports: [
+    CapaExportacionComponent,
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -182,12 +189,14 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
     ChipModule,
     StepperModule,
     DialogModule,
+    RadioButtonModule,
     PaginatorModule,
     TextareaModule,
     SkeletonModule,
     ProgressSpinnerModule,
     ProgressBarModule,
     AppBreadcrumbComponent,
+    BotonDescargarComponent,
     DirectorioEntidadesComponent,
     ProtocoloImportacionComponent,
     RegistroManualComponent,
@@ -304,6 +313,7 @@ export class FormulariosComponent implements OnDestroy {
     this.controlEnvioAbierto = false;
     this.protocoloAbierto = null;
     this.detalleAbierto = form;
+    this.detalleSegmento = null;
     // En el wizard de 3 pasos, abrir un formulario NO cambia de paso:
     // el registro manual vive dentro del paso "Formularios" (step 1).
     queueMicrotask(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
@@ -336,8 +346,109 @@ export class FormulariosComponent implements OnDestroy {
     });
     this.cerrarDetalle();
   }
+  /** Exportar desde Ver información: sólo el formulario abierto (HU-FOR-034). */
+  /** El formulario abierto en Ver información tiene información almacenada (HU-FOR-034, escenario 7). */
+  get detalleTieneInformacion(): boolean {
+    return !!this.detalleAbierto && tieneInformacion(this.detalleAbierto.etapa, this.detalleAbierto.estado);
+  }
+
+  readonly motivoSinInformacion = 'El formulario no tiene información almacenada para exportar';
+
+  /**
+   * Filtro de segmento de Ver información (HU-FOR-034, escenarios 8 y 9). Lo
+   * define la HU de Ver información, aún sin elaborar: aquí es solo apoyo de
+   * la demostración. Obligatorio para ver la información; se exporta solo el
+   * segmento filtrado.
+   */
+  detalleSegmento: string | null = null;
+
+  get detalleSegmentacion(): SegmentacionDemo | null {
+    return this.detalleAbierto ? SEGMENTACION_DEMO[this.detalleAbierto.nombre] ?? null : null;
+  }
+
+  /** La opción elegida en el filtro de segmento tiene registros. */
+  get detalleSegmentoConRegistros(): boolean {
+    const seg = this.detalleSegmentacion;
+    return !seg || seg.opciones.some(o => o.value === this.detalleSegmento && o.registros);
+  }
+
+  /** Exportar de Ver información: información almacenada y, con segmentos, un segmento con registros. */
+  get detalleExportable(): boolean {
+    return this.detalleTieneInformacion && this.detalleSegmentoConRegistros;
+  }
+
+  get motivoExportarDetalle(): string {
+    if (!this.detalleTieneInformacion) return this.motivoSinInformacion;
+    const seg = this.detalleSegmentacion;
+    if (seg && !this.detalleSegmento) {
+      return `Seleccione un ${seg.variable.toLowerCase()} para ver y exportar la información`;
+    }
+    return `El ${seg?.variable.toLowerCase()} seleccionado no tiene registros para exportar`;
+  }
+
+  exportarFormularioAbierto(formato: DownloadFormatId) {
+    if (!this.detalleAbierto || !this.detalleExportable) return;
+    if (this.detalleSegmentacion) {
+      // HU-FOR-034, escenarios 10 y 11: con segmentos se elige qué exportar.
+      this.eleccionFormato = formato;
+      this.eleccionAlcance = null;
+      this.eleccionVisible = true;
+      return;
+    }
+    void this.exportarFormularios([this.detalleAbierto], formato);
+  }
+
+  /** Elección entre todo el formulario y el segmento filtrado (HU-FOR-034, escenarios 8, 10 y 11). */
+  eleccionVisible = false;
+  eleccionAlcance: 'todo' | 'segmento' | null = null;
+  /** Formato elegido; el aviso de reemplazo solo aplica al TXT (el CSV no se importa). */
+  eleccionFormato: DownloadFormatId | null = null;
+
+  get etiquetaSegmento(): string {
+    const seg = this.detalleSegmentacion;
+    return seg ? `${seg.variable}: ${this.detalleSegmento}` : '';
+  }
+
+  confirmarEleccion() {
+    if (!this.detalleAbierto || !this.eleccionAlcance || !this.eleccionFormato) return;
+    const formato = this.eleccionFormato;
+    const segmento = this.eleccionAlcance === 'segmento' ? this.etiquetaSegmento : undefined;
+    this.cancelarEleccion();
+    void this.exportarFormularios([this.detalleAbierto], formato, segmento);
+  }
+
+  cancelarEleccion() {
+    this.eleccionVisible = false;
+    this.eleccionAlcance = null;
+    this.eleccionFormato = null;
+  }
+
+  readonly exportacion = inject(ExportacionService);
+
+  /**
+   * Exportación de formularios (HU-FOR-034, listado y Ver información): la
+   * capa de carga y el bloqueo los da ExportacionService (HU-FOR-006); al
+   * terminar, el mensaje indica el formato y cada formulario con su número de
+   * registros.
+   */
+  private async exportarFormularios(forms: readonly Formulario[], formato: DownloadFormatId,
+    segmento?: string): Promise<void> {
+    const resultado = await this.exportacion.exportar(formato);
+    if (resultado === 'ok') {
+      const detalle = forms.map(f => segmento
+        ? `${f.nombre} (${segmento}): ${registrosSegmento(f.nombre)} registros`
+        : `${f.nombre}: ${registrosExportados(f.nombre)} registros`).join(' · ');
+      this.messageService.add({ severity: 'success', summary: 'Exportación completada',
+        detail: `El archivo ${formato.toUpperCase()} se generó correctamente. ${detalle}.`, life: 6000 });
+    } else if (resultado === 'error') {
+      this.messageService.add({ severity: 'error', summary: 'No se pudo completar la exportación',
+        detail: MENSAJE_ERROR_EXPORTACION, life: 8000 });
+    }
+  }
+
   cerrarDetalle() {
     this.detalleAbierto = null;
+    this.detalleSegmento = null;
     // En el wizard de 3 pasos, el listado y el registro manual viven en
     // el mismo paso (Formularios). Cerrar el detalle sólo limpia el estado;
     // el step se mantiene en 1.
@@ -794,6 +905,36 @@ export class FormulariosComponent implements OnDestroy {
     { label: 'Enviar adjunto', value: 'adjunto' },
   ];
 
+  /** Acción simulada en el listado (paso 2): mismo formato que la de Envíos. */
+  demoListadoAccion: 'flujo' | 'exportar' = 'exportar';
+
+  readonly demoListadoAccionOptions = [
+    { label: 'Flujo completo', value: 'flujo' },
+    { label: 'Exportar', value: 'exportar' },
+  ];
+
+  private readonly demoFlujoOptions = [
+    { label: 'Dejar todos los formularios en 2-A', value: 'todos2A' },
+  ];
+
+  /** Casos de la acción activa (arrays estables, no copias). */
+  get demoListadoCasoOptions(): { label: string; value: string }[] {
+    return this.demoListadoAccion === 'flujo' ? this.demoFlujoOptions : this.exportacion.escenariosDemo;
+  }
+
+  /**
+   * Flujo completo no guarda caso: queda sin valor para que elegirlo de nuevo
+   * vuelva a aplicarse. Exportar lee y escribe el escenario de ExportacionService.
+   */
+  get demoListadoCaso(): string | null {
+    return this.demoListadoAccion === 'flujo' ? null : this.exportacion.escenarioDemo();
+  }
+  set demoListadoCaso(valor: string | null) {
+    if (!valor) return;
+    if (this.demoListadoAccion === 'flujo') this.aplicarDemoFlujo();
+    else this.exportacion.escenarioDemo.set(valor as EscenarioExportacion);
+  }
+
   /**
    * Flujo completo (sólo demostración, sección 2): deja todos los formularios
    * en 2-A y el envío aceptado, para recorrer envío → adjunto → reimportación
@@ -1143,9 +1284,17 @@ export class FormulariosComponent implements OnDestroy {
     { key: 'validar', label: 'Validar selección', icon: 'pi pi-check-circle', enabled: true },
   ];
 
+  /**
+   * Acciones dentro de Ver información. Exportar desde aquí es un permiso
+   * distinto del Exportar del listado (opción hija de Ver información).
+   */
+  accionesVerInformacion: AccionPermiso[] = [
+    { key: 'exportarInformacion', label: 'Exportar información', icon: 'pi pi-download', enabled: true },
+  ];
+
   /** Compatibilidad: lista plana usada en lugares que aún la consumen. */
   get acciones(): AccionPermiso[] {
-    return [...this.accionesGlobales, ...this.accionesSeleccion];
+    return [...this.accionesGlobales, ...this.accionesSeleccion, ...this.accionesVerInformacion];
   }
 
   // ── Panel contextual activo ──
@@ -1355,14 +1504,6 @@ export class FormulariosComponent implements OnDestroy {
     this.importFileName = archivo?.name ?? '';
   }
 
-  // ── Exportar ──
-  exportFormatOptions = [
-    { label: 'Excel (.xlsx)', value: 'xlsx' },
-    { label: 'PDF (.pdf)', value: 'pdf' },
-    { label: 'CSV (.csv)', value: 'csv' },
-  ];
-  selectedExportFormat = 'xlsx';
-
   hasPermission(key: string): boolean {
     return this.acciones.find(a => a.key === key)?.enabled ?? false;
   }
@@ -1389,7 +1530,7 @@ export class FormulariosComponent implements OnDestroy {
     }
 
     // Toggle panel contextual
-    if (['importar', 'exportar', 'consultarEnvios', 'validar'].includes(key)) {
+    if (['importar', 'consultarEnvios', 'validar'].includes(key)) {
       this.activePanel = this.activePanel === key ? null : key;
       return;
     }
@@ -2275,9 +2416,9 @@ export class FormulariosComponent implements OnDestroy {
     });
   }
 
-  confirmExport() {
-    this.messageService.add({ severity: 'success', summary: 'Exportación iniciada', detail: `Exportando ${this.selectedFormularios.length} formulario(s) en formato ${this.selectedExportFormat.toUpperCase()}...` });
-    this.activePanel = null;
+  /** Formato elegido en el botón estándar de exportación (HU-FOR-006). */
+  confirmExport(formato: DownloadFormatId) {
+    void this.exportarFormularios([...this.selectedFormularios], formato);
   }
 
   /**

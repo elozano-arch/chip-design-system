@@ -196,7 +196,7 @@ export class ProtocoloImportacionComponent {
 
   /**
    * Descarga el catálogo CONCEPTOS en el formato indicado.
-   * CSV se genera en cliente (mock real). Excel/PDF/TXT muestran toast de simulación.
+   * CSV se genera en cliente (mock real). TXT muestra toast de simulación.
    */
   descargarConceptos(format: DownloadFormatId = 'csv'): void {
     if (format === 'csv') {
@@ -497,7 +497,7 @@ export class ProtocoloImportacionComponent {
     });
   }
 
-  /** Toast informativo para formatos no implementados en cliente (XLSX/PDF/TXT). */
+  /** Toast informativo para formatos no implementados en cliente (TXT). */
   private toastDescargaSimulada(nombre: string, format: DownloadFormatId): void {
     this.messageService.add({
       severity: 'info',

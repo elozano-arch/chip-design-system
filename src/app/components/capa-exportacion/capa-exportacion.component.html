@@ -1,0 +1,11 @@
+<p-blockUI [blocked]="exportacion.capaVisible()" styleClass="capa-exportacion">
+  @if (exportacion.capaVisible()) {
+    <!-- El panel recibe el foco: el lector anuncia su rol y su texto. -->
+    <div #panel class="capa-exportacion__panel" role="alertdialog" aria-modal="true"
+      aria-labelledby="capa-exportacion-texto" aria-busy="true" tabindex="-1">
+      <p-progressSpinner strokeWidth="4" ariaLabel="Generando el archivo"
+        [style]="{ width: '40px', height: '40px' }" />
+      <p id="capa-exportacion-texto">{{ mensaje() }}</p>
+    </div>
+  }
+</p-blockUI>

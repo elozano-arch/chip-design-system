@@ -216,17 +216,27 @@
           </h2>
         </header>
 
-        <!-- Demostración del flujo completo: deja el listado listo para enviar
-             la categoría sin corregir uno por uno los formularios. -->
+        <!-- Demostración del listado: qué acción se simula y con qué caso, con
+             el mismo formato que la del paso Envíos. Flujo completo deja todos
+             los formularios en 2-A; Exportar elige duración y resultado de la
+             exportación (HU-FOR-006). -->
         <div class="form-wizard__demo-switch form-wizard__demo-switch--doble"
-          role="group" aria-label="Simulación del flujo completo">
+          role="group" aria-label="Simulación de escenarios del listado">
           <span class="form-wizard__demo-title">
             <i class="pi pi-flag" aria-hidden="true"></i>
             Demostración <span class="form-wizard__demo-tag">simulación</span>
           </span>
-          <div class="form-wizard__demo-correos">
-            <p-button label="Flujo completo: dejar todos los formularios en 2-A" icon="pi pi-check-square"
-              size="small" [outlined]="true" severity="secondary" (onClick)="aplicarDemoFlujo()" />
+          <div class="form-wizard__demo-field">
+            <label for="demo-listado-accion">Acción</label>
+            <p-select inputId="demo-listado-accion" [options]="demoListadoAccionOptions"
+              [(ngModel)]="demoListadoAccion"
+              appendTo="body" styleClass="form-wizard__demo-select" />
+          </div>
+          <div class="form-wizard__demo-field">
+            <label for="demo-listado-caso">Caso</label>
+            <p-select inputId="demo-listado-caso" [options]="demoListadoCasoOptions"
+              placeholder="Selecciona un caso" [(ngModel)]="demoListadoCaso"
+              appendTo="body" styleClass="form-wizard__demo-select" />
           </div>
         </div>
 
@@ -238,11 +248,12 @@
              Los tooltips van en el <span>: PrimeNG inhabilita los eventos del
              botón deshabilitado y el motivo no se vería nunca. -->
         <div class="form-wizard__actions-bar" role="toolbar" aria-label="Acciones globales sobre los formularios seleccionados">
-          <span [pTooltip]="exportarTooltip" tooltipPosition="top">
-            <p-button label="Exportar" icon="pi pi-download" severity="success"
-              [disabled]="!canExport"
-              (onClick)="executeAction('exportar')" />
-          </span>
+          <!-- Botón estándar de exportación (HU-FOR-006): CSV y TXT con su ayuda. -->
+          @if (hasPermission('exportar')) {
+            <app-boton-descargar ariaLabel="Exportar los formularios seleccionados en distintos formatos"
+              [disabled]="!canExport" [disabledReason]="exportarTooltip"
+              (formato)="confirmExport($event)" />
+          }
           <span [pTooltip]="validarTooltip" tooltipPosition="top">
             <p-button label="Validar formulario" icon="pi pi-check-circle"
               [disabled]="!canValidate"
@@ -250,24 +261,13 @@
           </span>
         </div>
 
-        <!-- Sub-sección: Exportar (visible cuando se activa el panel) -->
-        @if (activePanel === 'exportar') {
-          <div class="form-wizard__subsection form-wizard__subsection--panel">
-            <h3 class="form-wizard__subsection-title">
-              <i class="pi pi-download" aria-hidden="true"></i>
-              Exportar formularios
-              <p-button icon="pi pi-times" [text]="true" [rounded]="true" size="small"
-                styleClass="form-wizard__subsection-close"
-                ariaLabel="Cerrar panel de exportación"
-                (onClick)="closePanel()" />
-            </h3>
-            <div class="form-wizard__inline-form">
-              <p-select [options]="exportFormatOptions" [(ngModel)]="selectedExportFormat"
-                appendTo="body" inputId="wiz-export-fmt" />
-              <p-button label="Exportar" icon="pi pi-download" severity="success"
-                (onClick)="confirmExport()" />
-            </div>
-          </div>
+        <!-- Motivo de Exportar inactivo: tooltip en el botón y, además, visible
+             bajo la barra (el tooltip no lo alcanzan teclado ni tacto), como en
+             Enviar adjunto. Sin permiso el botón no se muestra y no hay línea. -->
+        @if (hasPermission('exportar') && exportarTooltip; as motivo) {
+          <p class="form-accion-hint" aria-live="polite">
+            <i class="pi pi-info-circle" aria-hidden="true"></i> {{ motivo }}
+          </p>
         }
 
         <!-- Sub-sección: Listado de formularios -->
@@ -449,18 +449,50 @@
          visualización (HU-FOR-002, nota 4): la edición web está pendiente. -->
     @if (detalleAbierto) {
       <section class="form-wizard__panel form-wizard__panel--detalle" aria-label="Información reportada del formulario">
-        <header class="form-wizard__panel-header">
+        <header class="form-wizard__panel-header form-wizard__panel-header--acciones">
           <h2>Ver información · {{ detalleAbierto.nombre }}
             <button type="button" class="panel-help"
-              pTooltip="Información importada del formulario, por concepto y periodo. En esta versión sólo se consulta; para validar o exportar use el menú de la fila en el listado."
+              pTooltip="Información importada del formulario, por concepto y periodo. En esta versión sólo se consulta y se exporta; para validar use el menú de la fila en el listado."
               tooltipPosition="top" aria-label="Ayuda de la sección Ver información">
               <i class="pi pi-info-circle" aria-hidden="true"></i>
             </button>
           </h2>
+          <!-- Botón estándar de exportación (HU-FOR-006) para el formulario abierto (HU-FOR-034). -->
+          @if (hasPermission('exportarInformacion')) {
+            <app-boton-descargar ariaLabel="Exportar la información de este formulario en distintos formatos"
+              [disabled]="!detalleExportable" [disabledReason]="motivoExportarDetalle"
+              (formato)="exportarFormularioAbierto($event)" />
+          }
         </header>
-        <app-registro-manual [formulario]="detalleAbierto" [soloLectura]="true"
-          (volver)="cerrarDetalle()"
-          (validar)="validarFormularioActual()" />
+        <!-- Filtro de segmento (HU-FOR-034, escenarios 8 y 9): obligatorio en
+             los formularios con segmentos; lo define la HU de Ver información,
+             aquí es apoyo de la demostración. Se exporta solo lo filtrado. -->
+        @if (detalleSegmentacion; as seg) {
+          <div class="chip-filters__field detalle-segmento">
+            <label for="detalle-segmento">{{ seg.variable }} <span class="field-required" aria-hidden="true">*</span></label>
+            <p-select inputId="detalle-segmento" [options]="seg.opciones" optionLabel="label" optionValue="value"
+              [(ngModel)]="detalleSegmento" placeholder="Seleccione {{ seg.variable.toLowerCase() }}"
+              appendTo="body" aria-required="true" />
+          </div>
+        }
+        <!-- HU-FOR-034, escenarios 7 y 9: sin información almacenada, o sin un
+             segmento con registros, no hay qué exportar. El motivo va visible
+             (el tooltip no lo alcanzan teclado ni tacto). -->
+        @if (hasPermission('exportarInformacion') && !detalleExportable) {
+          <p class="form-accion-hint" aria-live="polite">
+            <i class="pi pi-info-circle" aria-hidden="true"></i> {{ motivoExportarDetalle }}
+          </p>
+        }
+        @if (!detalleSegmentacion || detalleSegmentoConRegistros) {
+          <app-registro-manual [formulario]="detalleAbierto" [soloLectura]="true"
+            (volver)="cerrarDetalle()"
+            (validar)="validarFormularioActual()" />
+        } @else {
+          <div class="detalle-segmento__vacio">
+            <p-button label="Volver al listado" icon="pi pi-arrow-left" [text]="true" severity="secondary"
+              (onClick)="cerrarDetalle()" />
+          </div>
+        }
       </section>
     }
 
@@ -1006,6 +1038,50 @@
   <!-- ============================================================= -->
   <!-- DIÁLOGO: ENTIDAD AGREGADORA SIN ENTIDADES (Alerta 2)           -->
   <!-- ============================================================= -->
+  <!-- Elección de la información a exportar desde Ver información en un
+       formulario con segmentos (HU-FOR-034, escenarios 8, 10 y 11). Ninguna
+       opción viene marcada; Cancelar no genera archivo. -->
+  <p-dialog
+    [visible]="eleccionVisible"
+    (visibleChange)="$event === false && cancelarEleccion()"
+    [modal]="true"
+    [draggable]="false"
+    [closeOnEscape]="true"
+    closeAriaLabel="Cerrar"
+    [style]="{ width: '520px', maxWidth: '95vw' }"
+    header="¿Qué información desea exportar?">
+    <fieldset class="eleccion-exportar">
+      <legend class="eleccion-exportar__leyenda">{{ detalleAbierto?.nombre }}</legend>
+      <div class="eleccion-exportar__opcion">
+        <p-radiobutton name="alcance-exportar" value="todo" [(ngModel)]="eleccionAlcance" inputId="alcance-todo"
+          ariaLabelledBy="alcance-todo-label" />
+        <label for="alcance-todo" id="alcance-todo-label">
+          <span class="eleccion-exportar__titulo">Todo el formulario</span>
+          <span class="eleccion-exportar__ayuda">Incluye la información de todos los valores de {{ detalleSegmentacion?.variable?.toLowerCase() }}.</span>
+        </label>
+      </div>
+      <div class="eleccion-exportar__opcion">
+        <p-radiobutton name="alcance-exportar" value="segmento" [(ngModel)]="eleccionAlcance" inputId="alcance-segmento"
+          ariaLabelledBy="alcance-segmento-label" />
+        <label for="alcance-segmento" id="alcance-segmento-label">
+          <span class="eleccion-exportar__titulo">Solo {{ etiquetaSegmento }}</span>
+          @if (eleccionFormato === 'txt') {
+            <span class="eleccion-exportar__aviso">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              Al importar este archivo se reemplaza toda la información del formulario.
+            </span>
+          }
+        </label>
+      </div>
+    </fieldset>
+    <ng-template #footer>
+      <p-button label="Cancelar" icon="pi pi-times" [text]="true" severity="secondary"
+        (onClick)="cancelarEleccion()" />
+      <p-button label="Exportar" icon="pi pi-download" [disabled]="!eleccionAlcance"
+        (onClick)="confirmarEleccion()" />
+    </ng-template>
+  </p-dialog>
+
   <p-dialog
     [visible]="showAgregadoraDialog"
     (visibleChange)="$event === false && cancelarEnvioAgregadora()"
@@ -1145,3 +1221,6 @@
   </p-dialog>
 
 </div>
+
+<!-- Capa de carga de la exportación (HU-FOR-006). -->
+<app-capa-exportacion />

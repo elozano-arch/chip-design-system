@@ -53,6 +53,7 @@
   font-size: 13px;
   color: var(--chip-grey-800);
   text-align: left;
+  text-decoration: none;
   transition: background 0.15s;
 
   &:hover,
@@ -73,8 +74,24 @@
     flex-shrink: 0;
   }
 
-  &__label {
+  &__text {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__resumen {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--chip-grey-600);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__label {
     min-width: 0;
     font-weight: 500;
     overflow: hidden;

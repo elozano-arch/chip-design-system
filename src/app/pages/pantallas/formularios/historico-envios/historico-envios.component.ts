@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -15,9 +15,15 @@ import { InputIconModule } from 'primeng/inputicon';
 import { MessageModule } from 'primeng/message';
 import { ChipModule } from 'primeng/chip';
 import { ToastModule } from 'primeng/toast';
+import { DialogModule } from 'primeng/dialog';
+import { RadioButtonModule } from 'primeng/radiobutton';
 import { MessageService } from 'primeng/api';
 
 import { AppBreadcrumbComponent } from '../../../../components/app-breadcrumb/app-breadcrumb.component';
+import { BotonDescargarComponent, DownloadFormatId } from '../../../../components/boton-descargar/boton-descargar.component';
+import { CapaExportacionComponent } from '../../../../components/capa-exportacion/capa-exportacion.component';
+import { ExportacionService } from '../../../../services/exportacion.service';
+import { MENSAJE_ERROR_EXPORTACION, registrosExportados, registrosSegmento, SEGMENTACION_DEMO, SegmentacionDemo } from '../exportacion-formularios';
 import { PERIODOS_FILTRO } from '../../../../services/periodos';
 import {
   DirectorioEntidadesComponent,
@@ -50,6 +56,8 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
   selector: 'app-historico-envios',
   standalone: true,
   imports: [
+    BotonDescargarComponent,
+    CapaExportacionComponent,
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -65,6 +73,8 @@ type TipoUsuario = 'L' | 'L_INACTIVA' | 'ACE';
     MessageModule,
     ChipModule,
     ToastModule,
+    DialogModule,
+    RadioButtonModule,
     AppBreadcrumbComponent,
     DirectorioEntidadesComponent,
     TreeTableComponent,
@@ -398,6 +408,9 @@ export class HistoricoEnviosComponent {
           fechaEnvio: historial[0].fecha,
           fechaRecepcion: terminal ? ultimo.fecha : null,
           historial,
+          // Un formulario puede enviarse sin información cuando la categoría
+          // no lo exige (HU-FOR-002): el último de la entrada 10482 lo simula.
+          sinInformacion: entrada.id === 10482 && i === this.formulariosCategoria.length - 1,
         });
       });
     }
@@ -421,7 +434,9 @@ export class HistoricoEnviosComponent {
    * únicamente dentro de los DOS envíos aceptados más recientes.
    */
   puedeVerDetalle(row: HistoricoRow): boolean {
-    return row.estado === 'Aceptado' && this.entradasConDetalle.has(row.idEntrada);
+    // Un formulario enviado sin información no tiene detalle que consultar ni
+    // que exportar (HU-FOR-037).
+    return row.estado === 'Aceptado' && this.entradasConDetalle.has(row.idEntrada) && !row.sinInformacion;
   }
 
   /** Suma minutos a una fecha (helper del mock). */
@@ -500,6 +515,98 @@ export class HistoricoEnviosComponent {
 
   detalleRow: HistoricoRow | null = null;
 
+  /** Exportar el formulario enviado que se está consultando (HU-FOR-037). */
+  readonly exportacion = inject(ExportacionService);
+
+  /**
+   * Exportar el formulario enviado (HU-FOR-037): capa de carga y bloqueo de
+   * ExportacionService (HU-FOR-006); al terminar, el mensaje indica el formato
+   * y el formulario con su número de registros.
+   */
+  exportarDetalle(row: HistoricoRow, formato: DownloadFormatId): void {
+    if (!this.detalleExportable) return;
+    if (this.detalleSegmentacion) {
+      // HU-FOR-037, escenarios 8 y 9: con segmentos se elige qué exportar.
+      this.eleccionFormato = formato;
+      this.eleccionAlcance = null;
+      this.eleccionVisible = true;
+      return;
+    }
+    void this.generarExportacion(row, formato);
+  }
+
+  /**
+   * Filtro de segmento del detalle (HU-FOR-037, escenarios 6 y 7), con el
+   * mismo comportamiento que Ver información (HU-FOR-034). Lo define la HU de
+   * la pantalla de Histórico de envíos: aquí es apoyo de la demostración.
+   * Obligatorio para ver la información.
+   */
+  detalleSegmento: string | null = null;
+
+  get detalleSegmentacion(): SegmentacionDemo | null {
+    return this.detalleRow ? SEGMENTACION_DEMO[this.detalleRow.formulario] ?? null : null;
+  }
+
+  /** La opción elegida en el filtro de segmento tiene registros. */
+  get detalleSegmentoConRegistros(): boolean {
+    const seg = this.detalleSegmentacion;
+    return !seg || seg.opciones.some(o => o.value === this.detalleSegmento && o.registros);
+  }
+
+  /** Exportar del detalle: sin segmentos, siempre; con segmentos, un segmento con registros. */
+  get detalleExportable(): boolean {
+    return this.detalleSegmentoConRegistros;
+  }
+
+  get motivoExportarDetalle(): string {
+    const seg = this.detalleSegmentacion;
+    if (seg && !this.detalleSegmento) {
+      return `Seleccione un ${seg.variable.toLowerCase()} para ver y exportar la información`;
+    }
+    return `El ${seg?.variable.toLowerCase()} seleccionado no tiene registros para exportar`;
+  }
+
+  /** Elección entre todo el formulario y el segmento filtrado (HU-FOR-037, escenarios 6, 8 y 9). */
+  eleccionVisible = false;
+  eleccionAlcance: 'todo' | 'segmento' | null = null;
+  /** Formato elegido; el aviso de reemplazo solo aplica al TXT (el CSV no se importa). */
+  eleccionFormato: DownloadFormatId | null = null;
+
+  get etiquetaSegmento(): string {
+    const seg = this.detalleSegmentacion;
+    return seg ? `${seg.variable}: ${this.detalleSegmento}` : '';
+  }
+
+  confirmarEleccion(): void {
+    if (!this.detalleRow || !this.eleccionAlcance || !this.eleccionFormato) return;
+    const row = this.detalleRow;
+    const formato = this.eleccionFormato;
+    const segmento = this.eleccionAlcance === 'segmento' ? this.etiquetaSegmento : undefined;
+    this.cancelarEleccion();
+    void this.generarExportacion(row, formato, segmento);
+  }
+
+  cancelarEleccion(): void {
+    this.eleccionVisible = false;
+    this.eleccionAlcance = null;
+    this.eleccionFormato = null;
+  }
+
+  private async generarExportacion(row: HistoricoRow, formato: DownloadFormatId, segmento?: string): Promise<void> {
+    const resultado = await this.exportacion.exportar(formato);
+    if (resultado === 'ok') {
+      const detalle = segmento
+        ? `${row.formulario} (${segmento}): ${registrosSegmento(row.formulario)} registros`
+        : `${row.formulario}: ${registrosExportados(row.formulario)} registros`;
+      this.messageService.add({ severity: 'success', summary: 'Exportación completada',
+        detail: `El archivo ${formato.toUpperCase()} se generó correctamente. ${detalle}.`,
+        life: 6000 });
+    } else if (resultado === 'error') {
+      this.messageService.add({ severity: 'error', summary: 'No se pudo completar la exportación',
+        detail: MENSAJE_ERROR_EXPORTACION, life: 8000 });
+    }
+  }
+
   /** Árbol de conceptos/variables del formulario abierto (mock determinístico). */
   arbolDetalle: NodoArbol[] = [];
 
@@ -527,6 +634,7 @@ export class HistoricoEnviosComponent {
   verDetalle(row: HistoricoRow): void {
     if (!this.puedeVerDetalle(row)) return;
     this.detalleRow = row;
+    this.detalleSegmento = null;
     const anio = this.selectedAnio || '2025';
     this.columnasPeriodos = this.mesesDetalle.map(m => ({
       key: m.key,
@@ -541,6 +649,7 @@ export class HistoricoEnviosComponent {
 
   cerrarDetalle(): void {
     this.detalleRow = null;
+    this.detalleSegmento = null;
     this.arbolDetalle = [];
     queueMicrotask(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   }
@@ -654,4 +763,6 @@ interface HistoricoRow {
   fechaEnvio: Date;
   fechaRecepcion: Date | null;
   historial: FlowStep[];
+  /** Enviado sin información: no ofrece detalle ni exportación (HU-FOR-037). */
+  sinInformacion?: boolean;
 }

@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* ─────────────────────────────────────────────────────────────────
    Histórico de envíos — reutiliza el panel de filtros de Gestión de
    Formularios. `.form-page`, `.form-header` y `.chip-filters` son
@@ -81,6 +83,13 @@
   border-radius: var(--radius-md);
   font-family: var(--font-body);
 
+  /* Panel de dos listas, como la demostración del paso Envíos de Gestión. */
+  &--doble {
+    align-items: flex-start;
+    gap: 10px 16px;
+    margin-bottom: 20px;
+  }
+
   > i {
     font-size: 15px;
     color: var(--chip-grey-700);
@@ -94,6 +103,42 @@
     font-weight: 700;
     color: var(--chip-grey-700);
   }
+}
+
+/* Título y campos del panel de dos listas (mismo patrón que Gestión). */
+.form-wizard__demo-title {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--chip-grey-700);
+
+  i { font-size: 15px; }
+}
+
+.form-wizard__demo-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  flex: 0 1 240px;
+
+  label {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--chip-grey-600);
+  }
+
+  & ~ & { flex: 1 1 300px; }
+
+  p-select { width: 100%; }
+  ::ng-deep .p-select { width: 100%; }
+
+  @include bp.down('md') { flex: 1 1 100%; }
 }
 
 .form-wizard__alert {
@@ -347,4 +392,95 @@
 
 @media (max-width: 768px) {
   :host ::ng-deep .chip-trunc .p-chip-label { max-width: 150px; }
+}
+
+/* Encabezado del detalle con la acción Exportar a la derecha. */
+.hist-detalle__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* Demostración del detalle: una sola lista, con el caso completo visible. */
+.hist-detalle-screen .form-wizard__demo-field { flex: 0 1 360px; }
+
+/* Formulario enviado sin información: sin detalle ni exportación (HU-FOR-037). */
+.hist-sin-info {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--chip-grey-600);
+  white-space: normal;
+}
+
+/* --- Motivo de Exportar no disponible (HU-FOR-037, escenario 7) --- */
+.form-accion-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--chip-grey-600);
+
+  > i { font-size: 12px; }
+}
+
+/* --- Filtro de segmento del detalle (HU-FOR-037, escenarios 6 y 7) --- */
+.detalle-segmento {
+  max-width: 320px;
+  margin-bottom: 16px;
+}
+
+/* --- Elección de la información a exportar (HU-FOR-037, escenarios 8 y 9; igual a HU-FOR-034) --- */
+.eleccion-exportar {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.eleccion-exportar__leyenda {
+  margin-bottom: 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--chip-grey-600);
+}
+.eleccion-exportar__opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  > label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    cursor: pointer;
+  }
+}
+.eleccion-exportar__titulo {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+.eleccion-exportar__ayuda,
+.eleccion-exportar__aviso {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--chip-grey-600);
+}
+.eleccion-exportar__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--chip-bg-corn-silk);
+  color: var(--chip-grey-800);
+
+  > i { margin-top: 2px; }
 }

@@ -1,19 +1,40 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { DividerModule } from 'primeng/divider';
 import { TooltipModule } from 'primeng/tooltip';
 import { MenuModule } from 'primeng/menu';
-import { MenuItem } from 'primeng/api';
+import { MenuItem, MessageService } from 'primeng/api';
+import { BotonDescargarComponent, DownloadFormatId } from '../../components/boton-descargar/boton-descargar.component';
+import { CapaExportacionComponent } from '../../components/capa-exportacion/capa-exportacion.component';
+import { DemoExportacionComponent } from '../../components/capa-exportacion/demo-exportacion.component';
+import { ExportacionService } from '../../services/exportacion.service';
 
 @Component({
   selector: 'app-botones',
   standalone: true,
-  imports: [CommonModule, ButtonModule, DividerModule, TooltipModule, MenuModule],
+  imports: [CommonModule, ButtonModule, DividerModule, TooltipModule, MenuModule,
+    BotonDescargarComponent, CapaExportacionComponent, DemoExportacionComponent],
   templateUrl: './botones.component.html',
   styleUrl: './botones.component.scss',
 })
 export class BotonesComponent {
+  private readonly exportacion = inject(ExportacionService);
+  private readonly messageService = inject(MessageService);
+
+  /** Demostración F6: comportamiento general de la exportación (HU-FOR-006). */
+  async probarExportacion(formato: DownloadFormatId): Promise<void> {
+    const resultado = await this.exportacion.exportar(formato);
+    if (resultado === 'ok') {
+      this.messageService.add({ severity: 'success', summary: 'Exportación completada',
+        detail: `El archivo ${formato.toUpperCase()} se generó correctamente.`, life: 4000 });
+    } else if (resultado === 'error') {
+      this.messageService.add({ severity: 'error', summary: 'No se pudo completar la exportación',
+        detail: 'Ocurrió un error durante la generación del archivo. Verifique la información seleccionada e intente nuevamente. Si el problema persiste, contacte al administrador del sistema.',
+        life: 8000 });
+    }
+  }
+
   // Ejemplo principal F8 — CRUD estándar (mismo modelo que tree-table / home)
   menuItems: MenuItem[] = [
     { label: 'Ver detalle', icon: 'pi pi-eye' },
